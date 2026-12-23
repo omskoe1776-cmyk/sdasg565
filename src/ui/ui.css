@@ -9,7 +9,7 @@ button:focus-visible{outline:2px solid var(--sun);outline-offset:4px}
 .scr{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .28s;padding:max(28px,env(safe-area-inset-top)) max(clamp(22px,5vw,76px),env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(clamp(22px,5vw,76px),env(safe-area-inset-left))}
 .scr.on{opacity:1;visibility:visible;transition:opacity .35s}
 .scr:not(.on) button{pointer-events:none!important}
-.shade::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#120d0ac4 0,#120d0a8c 28%,#120d0a00 62%)}
+.shade::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#120d0aa8 0,#120d0a70 20%,#120d0a00 44%)}
 h1,h2{font-family:var(--f);font-weight:800;margin:0;line-height:.84;letter-spacing:-.005em}
 h1{font-size:clamp(76px,13.2vw,190px)} h2{font-size:clamp(50px,8vw,104px)}
 .menu{display:flex;flex-direction:column;justify-content:space-between}

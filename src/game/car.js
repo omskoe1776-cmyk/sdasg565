@@ -11,7 +11,7 @@ export class Car {
   }
   reset(s = 20, v = 2.6) {
     const f = this.track.frame(s), p = this.track.pos(s, v, {});
-    Object.assign(this, { s, v, x: p.x, z: p.z, y: f.y, yaw: f.h, dir: f.h, V: 24, st: 0, beta: 0, drift: false, driftT: 0, hold: 0, kick: 0, kickS: 0,
+    Object.assign(this, { s, v, x: p.x, z: p.z, y: f.y + f.bank * v, roadPitch: Math.atan(f.sl), bank: f.bank, yaw: f.h, dir: f.h, V: 24, st: 0, beta: 0, drift: false, driftT: 0, hold: 0, kick: 0, kickS: 0,
       yawRate: 0, ax: 0, ay: 0, roll: 0, pitch: 0, rollV: 0, pitchV: 0, wheel: 0, spin: 0, rpm: 0.4, gear: 3, hit: 0, hitSide: 0, scrape: 0, boost: 0, t0: 0, hand: false });
   }
   get slip() { return Math.abs(this.beta); }

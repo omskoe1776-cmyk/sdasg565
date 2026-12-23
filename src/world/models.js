@@ -33,21 +33,22 @@ function unpack(a) { // квантованные атрибуты → float, ц�
   for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) o[i * n + k] = a[g[k]](i); return new THREE.BufferAttribute(o, n);
 }
 // материал пропса: плавное исчезновение по дальности, ветер и просвет листвы
-export function propMaterial(src, far, height) {
+export function propMaterial(src, far, height, imp) {
   const fol = /foliage|leaf|grass/i.test(src.name), m = src.clone(); m.userData.far = far;
-  if (fol) { m.side = THREE.DoubleSide; m.alphaTest = m.alphaTest || (m.map ? 0.42 : 0); m.transparent = false; m.alphaToCoverage = false; m.roughness = Math.max(m.roughness, 0.75); m.metalness = 0; }
+  if (fol) { m.side = imp ? THREE.FrontSide : THREE.DoubleSide; m.alphaTest = m.alphaTest || (m.map ? 0.42 : 0); m.transparent = false; m.alphaToCoverage = false; m.roughness = Math.max(m.roughness, 0.75); m.metalness = 0; }
   if (/cliff/i.test(src.name)) m.side = THREE.DoubleSide;
   m.onBeforeCompile = (sh) => {
-    attach(sh); sh.uniforms.uFar = { value: far };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFar,uTime,uWind; uniform vec3 uCam;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    attach(sh); sh.uniforms.uFar = { value: far }; if (imp) sh.uniforms.tNrm = { value: imp };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFar,uTime,uWind; uniform vec3 uCam;' + (imp ? 'varying vec3 vRR;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
- vec3 io=instanceMatrix[3].xyz; float idd=distance(io.xz,uCam.xz); transformed*=1.-smoothstep(uFar*.86,uFar,idd);
+ vec3 io=instanceMatrix[3].xyz; ${imp ? 'vec2 dd=normalize(uCam.xz-io.xz); vRR=vec3(dd.y,0.,-dd.x); transformed=vRR*position.x+vec3(0.,position.y,0.);' : ''} float idd=distance(io.xz,uCam.xz); transformed*=1.-smoothstep(uFar*.86,uFar,idd);
  ${fol ? `{ float hh=clamp(position.y/${height.toFixed(2)},0.,1.); float ph=io.x*.31+io.z*.27; float gu=sin(uTime*.7+ph*.2)*.5+.5; vec2 sw=vec2(sin(uTime*1.3+ph),cos(uTime*1.05+ph*1.3))*(.35+.65*gu)*hh*hh*${Math.min(0.35, height * 0.028).toFixed(3)}; vec3 fl=sin(uTime*vec3(4.1,5.3,4.7)+position.yzx*5.+ph)*${Math.min(0.035, height * 0.012).toFixed(3)}*hh; transformed+=(vec3(sw.x,0.,sw.y)+fl)*uWind; }` : ''}
 #endif`);
+    if (imp) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tNrm; varying vec3 vRR;').replace('#include <normal_fragment_maps>', '{ vec3 q=texture(tNrm,vMapUv).xyz*2.-1.; normal=normalize((viewMatrix*vec4(vRR*q.x+vec3(0.,q.y,0.)+vec3(-vRR.z,0.,vRR.x)*q.z,0.)).xyz); }');
     if (fol && m.map) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '{ vec2 tx=vMapUv*vec2(textureSize(map,0)); float ml=.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))+1e-6); diffuseColor.a*=1.+clamp(ml,0.,6.)*.28; }\n#include <alphatest_fragment>');
     if (fol) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunC;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
- { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.95,1.12,.42)*uSunC*(.035+.17*tr)*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
+ { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.82,1.08,.42)*uSunC*(${imp ? '.012+.05*tr' : '.03+.12*tr'})*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
   };
-  m.customProgramCacheKey = () => `prop${fol}${far}${height.toFixed(2)}`;
+  m.customProgramCacheKey = () => `prop${fol}${!!imp}${far}${height.toFixed(2)}`;
   return m;
 }

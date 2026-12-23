@@ -24,7 +24,7 @@ export class Vehicle {
   color(c) { this.mats.paint?.color.set(c); }
   env(tex, k) { for (const n in this.mats) { const m = this.mats[n]; m.envMap = tex; m.envMapIntensity = k; } }
   lights(head, brake, night) {
-    const h = this.mats.light_head, t = this.mats.light_tail; if (h) { h.emissive.setRGB(1, 0.86, 0.62); h.emissiveIntensity = head * 9; } if (t) { t.emissive.setRGB(1, 0.03, 0.012); t.emissiveIntensity = night * 0.5 + brake * 2.2; } }
+    const h = this.mats.light_head, t = this.mats.light_tail; if (h) { h.emissive.setRGB(1, 0.86, 0.62); h.emissiveIntensity = head * 9; } if (t) { t.emissive.setRGB(1, 0.03, 0.012); t.emissiveIntensity = night * 0.3 + brake * 1.1; } }
   pose(x, y, z, yaw, pitch, bank, spin, steer) {
     this.root.position.set(x, y, z); this.root.rotation.set(-pitch, yaw, bank);
     for (const n in this.wheels) { const w = this.wheels[n]; w.w.rotation.x = spin * 0.31 / w.r; if (/F/.test(n.slice(6, 7)) && steer !== undefined) w.p.rotation.y = steer; }

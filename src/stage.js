@@ -10,7 +10,7 @@ import { Fx } from './fx/fx.js';
 import { Chase } from './game/camera.js';
 import { lerp, smooth, damp } from './world/noise.js';
 export const Q = {
-  low: { msaa: 0, ao: 0, rays: 0, mb: 0, cloud: 1024, shadow: 1024, shadowFar: 90, ahead: 9, px: 0.8, lod: 0.6, dens: 0.4 },
+  low: { msaa: 2, ao: 0, rays: 0, mb: 0, cloud: 1024, shadow: 1024, shadowFar: 90, ahead: 9, px: 1.3, lod: 0.6, dens: 0.4 },
   medium: { msaa: 2, ao: 1, rays: 1, mb: 1, cloud: 2048, shadow: 1536, shadowFar: 120, ahead: 12, px: 1, lod: 0.8, dens: 0.7 },
   high: { msaa: 4, ao: 1, rays: 1, mb: 1, cloud: 3072, shadow: 2048, shadowFar: 160, ahead: 15, px: 1.5, lod: 1, dens: 1 },
 };
@@ -21,7 +21,7 @@ export class Stage {
   }
   async load(track, onp) {
     const r = this.r, q = this.q; let a = 0, b = 0; const t = loadTextures(Math.min(8, r.capabilities.getMaxAnisotropy())).then((x) => ((a = 1), onp?.(0.5 * a + 0.5 * b), x)); this.models = new Models(); await this.models.load((k) => { b = k; onp?.(0.5 * a + 0.5 * b); }); this.tex = await t;
-    this.world = new World(r, track, this.tex, q); this.scene = this.world.scene; this.post = new Post(r, q); this.props = new Props(this.scene, track, this.models, q); this.world.listeners.push(this.props); this.world.prep = (c) => this.props.prepare(c); this.fx = new Fx(r, this.scene); this.tv = new TrafficView(this.scene, this.models);
+    this.world = new World(r, track, this.tex, q); this.scene = this.world.scene; this.post = new Post(r, q); this.props = new Props(this.scene, track, this.models, q, r); this.world.listeners.push(this.props); this.world.prep = (c) => this.props.prepare(c); this.fx = new Fx(r, this.scene); this.tv = new TrafficView(this.scene, this.models);
     this.head = new THREE.SpotLight(0xffe2b8, 0, 75, 0.5, 0.75, 1.4); this.headT = new THREE.Object3D(); this.head.target = this.headT; this.tl = new THREE.PointLight(0xffa050, 0, 20, 1.6); this.scene.add(this.head, this.headT, this.tl); this.setCar('car_coupe', 0); this.resize();
   }
   cars() { return this.models.names(/^car_/); }
@@ -38,7 +38,7 @@ export class Stage {
     this.kEnv = lerp(1.5, 0.05, inT); const env = this.scene.environment; if (this.envT !== env || Math.abs(this.kE - this.kEnv) > 0.01) { this.hero.env(env, this.kEnv); this.envT = env; this.kE = this.kEnv; }
     const on = smooth(0.12, 0.5, dark); this.hero.lights(Math.max(0.05, on) / Math.max(0.35, L.expo), car.hand || car.V < car.vmax() * 0.6 ? 1 : 0, Math.max(0.35, on));
     // свет фар и ламп: в единицах сцены, поэтому делим на экспозицию
-    const sf = Math.sin(car.yaw), cf = Math.cos(car.yaw); this.head.intensity = on * 950 / L.expo; this.head.position.set(car.x + sf * 1.9, car.y + 0.75, car.z + cf * 1.9); this.headT.position.set(car.x + sf * 24, car.y + 0.1 + Math.tan(car.roadPitch) * 24, car.z + cf * 24); this.headT.updateMatrixWorld(); this.head.updateMatrixWorld();
+    const sf = Math.sin(car.yaw), cf = Math.cos(car.yaw); this.head.intensity = on * 2300 / L.expo; this.head.position.set(car.x + sf * 1.9, car.y + 0.75, car.z + cf * 1.9); this.headT.position.set(car.x + sf * 24, car.y + 0.1 + Math.tan(car.roadPitch) * 24, car.z + cf * 24); this.headT.updateMatrixWorld(); this.head.updateMatrixWorld();
     if (inT > 0) { const s = tun.s0 + (Math.floor((car.s - tun.s0) / 16) + 0.5) * 16, p = T.pos(s, 0, {}); this.tl.position.set(p.x, T.roadY(s) + 5.8, p.z); this.tl.intensity = inT * 90 * Math.exp(-((s - car.s) ** 2) / 30); this.tl.updateMatrixWorld(); } else this.tl.intensity = 0; U.uTun.value.z = 0.75 / L.expo;
     const Bl = U.uBlob.value; let nb = 0; Bl[nb++].set(car.x, car.z, Math.sin(car.yaw) * 2.05, Math.cos(car.yaw) * 2.05); const pools = []; this.tv.update(run, env, this.kEnv, dark, pools); for (const v of this.tv.act.values()) if (nb < 6) { const p = v.root.position, y = v.root.rotation.y, l = this.models.size(v.name)[2] / 2; Bl[nb++].set(p.x, p.z, Math.sin(y) * l, Math.cos(y) * l); } while (nb < 6) Bl[nb++].set(0, 0, 0, 0); const Pl = U.uPool.value; let n = 0, q = {}; for (const [s, v, d, k] of pools) { T.pos(s + d * 9, v, q); Pl[n++].set(q.x, q.z, 8, 0.35 * k / L.expo); } for (const l of this.props.nearLamps(car.s)) if (n < 8) Pl[n++].set(l.x, l.z, 8.5, 0.55 * L.night / L.expo); while (n < 8) Pl[n++].w = 0; this.props.night(L.night / L.expo);
     this.props.update(car.s, cam); this.fx.update(dt, cam, L.expo, on * 0.3 / L.expo); this.r.info.reset(); this.L = L;

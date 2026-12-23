@@ -3,14 +3,17 @@ import * as THREE from 'three';
 import { CHUNK } from './track.js';
 import { rng, noise2, lerp, clamp, smooth } from './noise.js';
 import { propMaterial } from './models.js';
+import { bake } from './impostor.js';
 const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [80, 900, 2], rail: [60, 330, 1], sign: [90, 420, 1], build: [160, 950, 2], pole: [90, 700, 2] };
 const kindOf = (k) => /grass/.test(k) ? 'grass' : /bush/.test(k) ? 'bush' : /agave/.test(k) ? 'agave' : /pine|cypress/.test(k) ? 'tree' : /^rock/.test(k) ? 'rock' : /cliff/.test(k) ? 'cliff' : /guard|wall/.test(k) ? 'rail' : /sign/.test(k) ? 'sign' : /pole|lamp/.test(k) ? 'pole' : 'build';
 export class Props {
-  constructor(scene, track, models, q) {
+  constructor(scene, track, models, q, r) {
     this.scene = scene; this.track = track; this.M = models; this.q = q; this.ch = new Map(); this.types = {}; this.lastS = -1e9; this.lamps = [];
     for (const k of models.names(/^(?!car_|traffic_)/)) {
       const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l1: l1 * q.lod, far: far * (far < 200 ? q.lod : 1), sets: [] };
       for (const l of [0, 1]) { const p = models.parts(k, l); if (p) t.sets[l] = p.map((x) => ({ geo: x.geo, mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
+      // третий уровень: LOD1 без теней за пределами карты теней, у деревьев — снимок
+      if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = 150 * q.lod; t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
       this.types[k] = t;
     }
     const n = (re) => models.names(re);
@@ -58,7 +61,7 @@ export class Props {
     // --- скальные бока и камни
     const p0 = T.params(s0 + 30), rock = p0.rock;
     if (F.cliff.length && !via && !tun && rock > 0.45) for (let s = s0 + 6; s < s0 + CHUNK; s += 10.5) { const g = noise2(s / 46, 61); if (g < -0.12) continue; T.frame(s, f); const sc = 0.75 + 0.3 * r(), top = T.ground(s, -21), y = Math.min(top - 11.6 * sc, T.ground(s, -9) - 1.2); add(pick(F.cliff), s, -13.2 - r() * 1.6, { ry: f.h + Math.PI + (r() - 0.5) * 0.35, sc, y, tv: 0.12 }); }
-    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
+    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (slope(s, v) > (big ? 0.55 : 0.85)) continue; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
     if (tun) return out;
     // --- деревья рощами
     const N = { cliffs: 10, village: 12, viaduct: 12, pines: 46, lighthouse: 9 }[type] || 8;
@@ -92,10 +95,10 @@ export class Props {
   update(s, cam) {
     if (!this.dirty && Math.abs(s - this.lastS) < 7) return; this.lastS = s; this.dirty = false;
     const cx = cam.position.x, cz = cam.position.z, L = {};
-    for (const o of this.ch.values()) for (const k in o) { const t = this.types[k], a = (L[k] ||= [[], []]), f2 = t.far * t.far, n2 = t.l1 * t.l1; for (const i of o[k]) { if (i.s < s - 34) continue; const d = (i.x - cx) ** 2 + (i.z - cz) ** 2; if (d > f2) continue; a[d < n2 || !t.sets[1] ? 0 : 1].push(i); } }
+    for (const o of this.ch.values()) for (const k in o) { const t = this.types[k], a = (L[k] ||= [[], [], []]), f2 = t.far * t.far, n2 = t.l1 * t.l1, m2 = t.l2 ? t.l2 * t.l2 : 1e12; for (const i of o[k]) { if (i.s < s - 34) continue; const d = (i.x - cx) ** 2 + (i.z - cz) ** 2; if (d > f2) continue; a[d > m2 ? 2 : d < n2 || !t.sets[1] ? 0 : 1].push(i); } }
     for (const k in this.types) { const t = this.types[k]; t.sets.forEach((set, l) => { const list = L[k]?.[l] || []; for (const p of set) {
       if (list.length > p.cap) { if (p.im) { this.scene.remove(p.im); p.im.dispose(); } p.cap = Math.ceil(list.length * 1.4) + 8; const im = (p.im = new THREE.InstancedMesh(p.geo, p.mat, p.cap)); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); im.frustumCulled = false; im.castShadow = p.sh; im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); }
-      if (!p.im) continue; p.im.count = list.length; p.im.visible = list.length > 0; const A = p.im.instanceMatrix.array, C = p.im.instanceColor.array; for (let i = 0; i < list.length; i++) { A.set(list[i].m, i * 16); C.set(list[i].c, i * 3); }
+      if (!p.im) continue; p.im.count = list.length; p.im.visible = list.length > 0; const A = p.im.instanceMatrix.array, C = p.im.instanceColor.array; for (let i = 0; i < list.length; i++) { A.set(list[i].m, i * 16); if (l === 2) { const m = list[i].m, j = i * 16, sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]); A[j] = A[j + 10] = sx; A[j + 5] = sy; A[j + 1] = A[j + 2] = A[j + 4] = A[j + 6] = A[j + 8] = A[j + 9] = 0; } C.set(list[i].c, i * 3); }
       p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }); }
   }
 }

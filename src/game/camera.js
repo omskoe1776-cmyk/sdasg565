@@ -19,7 +19,7 @@ export class Chase {
   }
   // меню: медленный облёт припаркованной машины
   orbit(car, t, tall, yawOff = 0) {
-    const c = this.cam, a = car.yaw + 2.42 + Math.sin(t * 0.09) * 0.34 + yawOff, d = tall ? 7.4 : 5.6; c.position.set(car.x + Math.sin(a) * d, car.y + 1.02 + 0.16 * Math.sin(t * 0.13), car.z + Math.cos(a) * d); c.up.set(0, 1, 0);
-    const side = tall ? 0 : 1.15; this.l.set(car.x + Math.cos(a) * side, car.y + (tall ? 0.1 : 0.82), car.z - Math.sin(a) * side); c.lookAt(this.l); c.fov = tall ? 56 : 42; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    const c = this.cam, a = car.yaw + 2.42 + Math.sin(t * 0.09) * 0.34 + yawOff, d = tall ? 9.6 : 6.3; c.position.set(car.x + Math.sin(a) * d, car.y + 1.02 + 0.16 * Math.sin(t * 0.13), car.z + Math.cos(a) * d); c.up.set(0, 1, 0);
+    const side = tall ? -0.25 : -1.3; this.l.set(car.x + Math.cos(a) * side, car.y + (tall ? 0.1 : 0.92), car.z - Math.sin(a) * side); c.lookAt(this.l); c.fov = tall ? 56 : 42; c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
 }
