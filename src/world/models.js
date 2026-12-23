@@ -1,0 +1,52 @@
+// Загрузка моделей художника по manifest.json. Чего нет в манифесте — того просто нет в мире, заглушек не рисуем.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { attach } from '../render/shared.js';
+
+export class Models {
+  constructor() { this.l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); this.m = {}; }
+  async load(onp) {
+    this.man = await fetch('./models/manifest.json').then((r) => r.json()).catch(() => ({}));
+    const jobs = []; for (const [k, v] of Object.entries(this.man)) { jobs.push([k, v.file, 0]); if (v.lod1) jobs.push([k, v.lod1, 1]); }
+    let n = 0; await Promise.all(jobs.map(async ([k, f, l]) => {
+      try { const g = await this.l.loadAsync('./models/' + f); g.scene.updateMatrixWorld(true); (this.m[k] ||= [])[l] = g.scene; } catch (e) { console.warn('модель', f, e.message); }
+      onp?.(++n / jobs.length);
+    }));
+  }
+  has(k) { return !!this.m[k]?.[0]; }
+  names(re) { return Object.keys(this.m).filter((k) => re.test(k) && this.has(k)).sort(); }
+  size(k) { return this.man[k]?.size || [1, 1, 1]; }
+  // части модели, слитые по материалу — под InstancedMesh
+  parts(k, l) {
+    const root = this.m[k]?.[l]; if (!root) return null; const by = new Map();
+    root.traverse((o) => { if (!o.isMesh) return; let g = o.geometry.clone(); for (const n of Object.keys(g.attributes)) { if (!['position', 'normal', 'uv', 'color'].includes(n)) g.deleteAttribute(n); else g.setAttribute(n, unpack(g.attributes[n])); }
+      g.applyMatrix4(o.matrixWorld); if (g.index) g = g.toNonIndexed && g; const a = by.get(o.material) || []; a.push(g); by.set(o.material, a); });
+    return [...by].map(([mat, gs]) => { const col = gs.some((g) => g.attributes.color); if (col) gs.forEach((g) => { if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); });
+      if (gs.some((g) => !g.attributes.uv)) gs.forEach((g) => { if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); });
+      return { mat, geo: gs.length > 1 ? mergeGeometries(gs) : gs[0] }; });
+  }
+}
+function unpack(a) { // квантованные атрибуты → float, цвет всегда rgb
+  const n = a.name === 'color' || a.itemSize === 4 ? 3 : a.itemSize, o = new Float32Array(a.count * n); const g = ['getX', 'getY', 'getZ'];
+  for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) o[i * n + k] = a[g[k]](i); return new THREE.BufferAttribute(o, n);
+}
+// материал пропса: плавное исчезновение по дальности, ветер и просвет листвы
+export function propMaterial(src, far, height) {
+  const fol = /foliage|leaf|grass/i.test(src.name), m = src.clone(); m.userData.far = far;
+  if (fol) { m.side = THREE.DoubleSide; m.alphaTest = m.alphaTest || (m.map ? 0.42 : 0); m.transparent = false; m.alphaToCoverage = false; m.roughness = Math.max(m.roughness, 0.75); m.metalness = 0; }
+  m.envMapIntensity = 1;
+  m.onBeforeCompile = (sh) => {
+    attach(sh); sh.uniforms.uFar = { value: far };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFar,uTime,uWind; uniform vec3 uCam;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+ vec3 io=instanceMatrix[3].xyz; float idd=distance(io.xz,uCam.xz); transformed*=1.-smoothstep(uFar*.86,uFar,idd);
+ ${fol ? `{ float hh=clamp(position.y/${height.toFixed(2)},0.,1.); float ph=io.x*.31+io.z*.27; float gu=sin(uTime*.7+ph*.2)*.5+.5; vec2 sw=vec2(sin(uTime*1.3+ph),cos(uTime*1.05+ph*1.3))*(.35+.65*gu)*hh*hh*${Math.min(0.35, height * 0.028).toFixed(3)}; vec3 fl=sin(uTime*vec3(4.1,5.3,4.7)+position.yzx*5.+ph)*${Math.min(0.035, height * 0.012).toFixed(3)}*hh; transformed+=(vec3(sw.x,0.,sw.y)+fl)*uWind; }` : ''}
+#endif`);
+    if (fol) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunC;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
+ { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.45)*uSunC*(.05+.30*tr)*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
+  };
+  m.customProgramCacheKey = () => `prop${fol}${far}${height.toFixed(2)}`;
+  return m;
+}

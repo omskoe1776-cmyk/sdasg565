@@ -25,7 +25,7 @@ export class Post {
   const mat3 Ao=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
   c=A*(S*c); c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.); vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
   // look: контраст и насыщенность
-  c=pow(max(c,0.),vec3(1.22)); float l=dot(c,vec3(.2126,.7152,.0722)); c=l+(c-l)*mix(1.32,1.14,uNight);
+  c=pow(max(c,0.),vec3(1.12)); float l=dot(c,vec3(.2126,.7152,.0722)); c=l+(c-l)*mix(1.32,1.14,uNight);
   c=Ao*c; c=pow(max(c,0.),vec3(2.2)); return clamp(Si*c,0.,1.); }
  void main(){ vec2 u=vUv; vec3 c=texture(tC,u).rgb; float dz=texture(tD,u).r;
  if(uMB>0.){ vec3 p=vp(u); vec4 w=uCW*vec4(p,1.); vec3 l=(uCarI*w).xyz; float in_=step(abs(l.x),1.25)*step(abs(l.z),2.7)*step(l.y,1.9)*step(.03,l.y);
@@ -46,7 +46,8 @@ export class Post {
     this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.ups.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
     this.ray.setSize(w >> 2, h >> 2); this.ray2.setSize(w >> 2, h >> 2);
   }
-  render(scene, cam, L, sunDir, carI, dt, time) {
+  dispose() { for (const t of [this.main, this.ao, this.ao2, this.ray, this.ray2, ...this.mips, ...this.ups]) t.dispose(); }
+  render(scene, cam, L, sunDir, carI, dt, time, tun = 0) {
     const r = this.r, q = this.q, F = this.fin.uniforms; r.setRenderTarget(this.main); r.clear(); r.render(scene, cam);
     this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
     const IP = cam.projectionMatrixInverse, D = this.main.depthTexture, C = this.main.texture;
@@ -55,8 +56,8 @@ export class Post {
     this.mips.forEach((m, i) => { d.tC.value = src; d.uPx.value.set(1 / sw, 1 / sh); d.uTh.value = i ? 0 : 3.2; d.uE.value = L.expo; draw(r, this.dn, m); src = m.texture; sw = m.width; sh = m.height; });
     const p = this.up.uniforms; let hi = this.mips[5]; for (let i = 4; i >= 0; i--) { p.tC.value = this.mips[i].texture; p.tP.value = hi.texture; p.uPx.value.set(1 / hi.width, 1 / hi.height); p.uK.value = 0.85; draw(r, this.up, this.ups[i]); hi = this.ups[i]; }
     this.s.copy(sunDir).multiplyScalar(1000).add(cam.position).project(cam); const front = this.s.z < 1, sx = this.s.x * 0.5 + 0.5, sy = this.s.y * 0.5 + 0.5, off = Math.max(0, Math.abs(this.s.x) - 1, Math.abs(this.s.y) - 1);
-    const ray = q.rays && front && off < 0.5 ? (1 - off * 2) * 0.17 * L.day : 0;
-    if (ray > 0.004) { const m = this.rM.uniforms; m.tC.value = C; m.tD.value = D; m.uS.value.set(sx, sy); m.uE.value = L.expo; draw(r, this.rM, this.ray); }
+    const ray = q.rays && front && off < 0.5 ? (1 - off * 2) * 0.17 * L.day * (1 - tun) : 0;
+    if (ray > 0.004) { const m = this.rM.uniforms; m.tC.value = C; m.tD.value = D; m.uS.value.set(sx, sy); m.uE.value = L.expo; draw(r, this.rM, this.ray); d.uTh.value = 0; for (const [a, b] of [[this.ray, this.ray2], [this.ray2, this.ray]]) { d.tC.value = a.texture; d.uPx.value.set(1.4 / a.width, 1.4 / a.height); draw(r, this.dn, b); } }
     F.tC.value = C; F.tD.value = D; F.tA.value = q.ao ? this.ao2.texture : this.white; F.tB.value = this.ups[0].texture; F.tR.value = ray > 0.004 ? this.ray.texture : this.black; F.uRay.value = ray;
     F.uIP.value.copy(IP); F.uE.value = L.expo; F.uNight.value = L.night; F.uT.value = time; F.uRes.value.set(this.w, this.h); F.uCW.value.copy(cam.matrixWorld); F.uRP.value.copy(this.prev); F.uCarI.value.copy(carI);
     F.uMB.value = q.mb && dt > 0 ? Math.min(1, 0.5 / 60 / dt) : 0;

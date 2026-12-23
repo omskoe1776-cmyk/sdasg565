@@ -29,6 +29,10 @@ export function roadMaterial(tex) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D tA,tAn,tB,tBn,tG,tGn,tD; varying vec3 vR; varying vec3 vNw; vec3 gN; float gR;
 ${NOISE_GLSL}
+uniform vec3 uTun; uniform vec4 uBlob[6];
+float blobs(vec2 w){ float a=1.; for(int i=0;i<6;i++){ vec4 b=uBlob[i]; if(b.z==0.&&b.w==0.) continue; vec2 d=w-b.xy; float l=length(b.zw), len=l; vec2 n=b.zw/l; vec2 q=abs(vec2(dot(d,vec2(n.y,-n.x)),dot(d,n)))-vec2(.62,len-.35); float e=length(max(q,0.))+min(max(q.x,q.y),0.); a*=1.-.86*smoothstep(.62,-.35,e); } return a; }
+float tunK(float s){ float a=min(s-uTun.x,uTun.y-s); return smoothstep(-1.,26.,a); }
+vec3 tunLamp(float s,float lat){ float p=(fract((s-uTun.x)/16.)-.5)*16.; return vec3(1.,.55,.2)*exp(-p*p/26.)*(1.-.35*lat)*smoothstep(0.,6.,min(s-uTun.x,uTun.y-s)); }
 float crack(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 g=vec2(x,y); vec2 r=g+h22(i+g)-f; float d=dot(r,r); if(d<a){b=a;a=d;}else if(d<b)b=d; } return sqrt(b)-sqrt(a); }
 float line(float x,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,abs(x)); }`)
       .replace('#include <map_fragment>', /* glsl */`
@@ -61,6 +65,7 @@ float line(float x,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,abs(x)); }`
  float fk=1./(1.+dot(vViewPosition,vViewPosition)*.0006); gN=normalize(N+vec3(nxy.x,0.,nxy.y)*fk*.8); gR=clamp(gR+.0*fk,.2,1.);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', 'float tk=tunK(vR.y); reflectedLight.indirectDiffuse*=1.-.97*tk; reflectedLight.indirectSpecular*=1.-.94*tk; gVis=1.-tk; float bl=blobs(vFogW.xz); reflectedLight.indirectDiffuse*=bl; reflectedLight.indirectSpecular*=bl; reflectedLight.directDiffuse*=mix(1.,bl,.6); reflectedLight.indirectDiffuse+=diffuseColor.rgb*tunLamp(vR.y,abs(vR.x)/9.)*uTun.z;');
   };
   return m;
 }

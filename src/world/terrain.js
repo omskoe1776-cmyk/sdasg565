@@ -5,17 +5,18 @@ import { CHUNK } from './track.js';
 import { smooth, clamp } from './noise.js';
 
 const cols = (near) => {
-  const L = near ? [7.7, 8.6, 9.4, 10.2, 11, 12, 13, 14.2, 15.5, 17, 19, 21.5, 24.5, 28, 32, 37, 43, 50, 59, 70, 84, 102, 125, 155, 195, 250, 330, 440, 600, 850] : [7.7, 9.4, 11, 13, 15.5, 19, 24.5, 32, 43, 59, 84, 125, 195, 330, 600, 850];
+  const L = near ? [7.7, 8.6, 9.4, 10.2, 11, 12, 13, 14.2, 15.5, 17, 19, 21.5, 24.5, 28, 32, 37, 43, 50, 59, 70, 84, 102, 125, 155, 195, 250, 320, 400, 490, 600, 740, 900] : [7.7, 9.4, 11, 13, 15.5, 19, 24.5, 32, 43, 59, 84, 125, 195, 290, 400, 540, 700, 900];
   const R = near ? [7.7, 8.5, 9.4, 10.4, 11.5, 12.8, 14.2, 15.8, 17.5, 19.4, 21.5, 24, 27, 30.5, 34.5, 39, 44, 50, 57, 65, 75, 88, 105, 130, 170, 240] : [7.7, 9.4, 11.5, 14.2, 17.5, 21.5, 27, 34.5, 44, 57, 75, 105, 170, 240];
   return [...L.map((v) => -v).reverse(), 0, ...R];
 };
 const COLS = [cols(false), cols(true)];
+const FAR = [-900, -740, -600, -480, -380, -290, -215, -155, -105, -68, -40, -19, -7.7, 7.7, 19, 32, 48, 75, 150];
 
 export function buildChunk(track, ci, near) {
-  const C = COLS[near ? 1 : 0], step = near ? 1.6 : 8, nr = CHUNK / step + 1, nc = C.length, s0 = ci * CHUNK;
+  const big = near === 2, C = big ? FAR : COLS[near ? 1 : 0], step = big ? 32 : near ? 1.6 : 8, nr = (big ? CHUNK * 8 : CHUNK) / step + 1, nc = C.length, s0 = ci * CHUNK;
   // с запасом в ряд с каждой стороны — для бесшовных нормалей
   const X = new Float32Array((nr + 2) * nc), Y = X.slice(), Z = X.slice(), q = {};
-  const tun = track.sectionAt(s0 + 1).type === 'tunnel';
+  const tun = !big && track.sectionAt(s0 + 1).type === 'tunnel';
   for (let i = -1; i <= nr; i++) {
     let s = s0 + i * step; if (tun) s = clamp(s, s0 + 0.01, s0 + CHUNK - 0.01); else if (i === nr - 1) s -= 0.001;
     for (let j = 0; j < nc; j++) {
@@ -36,8 +37,7 @@ export function buildChunk(track, ci, near) {
     const ao = v < 0 ? 1 - 0.4 * smooth(15, 8.5, -v) * clamp(p.cut / 9) : 1;
     dat[m] = ao; dat[m + 1] = v; dat[m + 2] = p.rock;
   }
-  const w = C.indexOf(0);
-  for (let i = 0; i < nr - 1; i++) for (let j = 0; j < nc - 1; j++) {
+    for (let i = 0; i < nr - 1; i++) for (let j = 0; j < nc - 1; j++) {
     const a = i * nc + j, b = a + 1, c = a + nc, d = c + 1;
     idx.push(a, b, c, b, d, c);
   }

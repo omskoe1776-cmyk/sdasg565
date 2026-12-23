@@ -6,6 +6,7 @@ export const U = {
   uSun: v3(0, 0.2, 1), uSunC: v3(1, 1, 1), uCloudC: v3(1, 1, 1), uMoon: v3(0.3, 0.6, -0.5),
   uFog: { value: new THREE.Vector4(1 / 2600, 90, 1, 0) }, uTime: { value: 0 }, uNight: { value: 0 }, uWind: { value: 1 },
   uCam: v3(), uSunVis: { value: 1 },
+  uPool: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uBlob: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTun: { value: new THREE.Vector3(-1e6, -1e6, 0) },
 };
 export const SKY_GLSL = /* glsl */`
 #ifndef SKYFN
@@ -37,8 +38,8 @@ C.fog_vertex = `#ifdef USE_FOG
  #endif
  vFogW = (modelMatrix*fogW).xyz;
 #endif`;
-C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogW;\nfloat gVis = 1.;\n${FOG_GLSL}\n#endif`;
-C.fog_fragment = `#ifdef USE_FOG\n gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vFogW, gVis);\n#endif`;
+C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogW;\nfloat gVis = 1.;\n${FOG_GLSL}\nuniform vec4 uPool[8]; uniform float uNight;\nvec3 pools(vec3 w){ vec3 s=vec3(0.); for(int i=0;i<8;i++){ vec4 q=uPool[i]; if(q.w<=0.) continue; vec2 d=(w.xz-q.xy)/q.z; s+=q.w*exp(-dot(d,d)*2.6); } return s*vec3(1.,.68,.36); }\n#endif`;
+C.fog_fragment = `#ifdef USE_FOG\n if(uNight>.02) gl_FragColor.rgb += diffuseColor.rgb*pools(vFogW);\n gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vFogW, gVis);\n#endif`;
 export const attach = (sh) => { for (const k in U) sh.uniforms[k] = U[k]; };
 // по умолчанию любой встроенный материал получает общие uniform'ы
 THREE.Material.prototype.onBeforeCompile = function (sh) { attach(sh); };

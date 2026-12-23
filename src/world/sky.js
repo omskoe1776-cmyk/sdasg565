@@ -98,18 +98,22 @@ const DOME_F = NOISE_GLSL + CLOUD_GLSL + /* glsl */`
 uniform vec3 uSunC,uMoon; uniform float uNight,uTime,uEnv; in vec3 vD;
 void main(){ vec3 d=normalize(vD); float a; vec3 c=skyCloud(d,0.,a);
  if(uEnv<.5){
-  float m=dot(d,uSun), r=acos(clamp(m,-1.,1.)); float R=.0135;
+  float m=dot(d,uSun), r=acos(clamp(m,-1.,1.)); float R=.0195;
   float disc=smoothstep(R,R*.9,r); float mu=sqrt(max(0.,1.-r*r/(R*R)));
   vec3 lim=pow(vec3(max(mu,.02)),vec3(.35,.5,.7));
   c+=uSunC*disc*lim*9.*(1.-a)*smoothstep(-.004,.002,d.y);
   c+=uSunC*(.10*exp(-r*22.)+.02*exp(-r*7.))*(1.-a*.6);
  }
- if(uNight>.01 && d.y>-.02){
+ if(uEnv>.5){ // окружение для отражений: гора справа от дороги, земля и вода снизу
+  float hill=smoothstep(.1,.75,d.x)*.34+.02*sin(atan(d.x,d.z)*9.); vec3 up=skyLut(vec3(0,1,0)); vec3 gl=(up*.9+uSunC*.05*max(uSun.y+.05,0.)*3.)*mix(vec3(.24,.20,.15),vec3(.20,.21,.12),smoothstep(-.1,.3,d.y));
+  float side=smoothstep(-.15,.15,d.x+d.z*.1); vec3 low=mix(skyLut(normalize(vec3(d.x,-d.y+.05,d.z)))*.35,gl,max(side,smoothstep(-.12,-.3,d.y)));
+  c=mix(c,low,smoothstep(hill+.015,hill-.015,d.y)); }
+ if(uNight>.01 && d.y>-.02 && uEnv<.5){
   vec3 q=d*vec3(1.); vec2 g=vec2(atan(q.x,q.z)*cos(asin(q.y)*.98),asin(q.y))*70.; vec3 st=vec3(0.);
-  for(int k=0;k<2;k++){ vec2 G=g*(1.+float(k)*1.1)+float(k)*17.; vec2 i=floor(G); vec2 h=h22(i+3.); vec2 f=fract(G)-.2-.6*h; float b=pow(h21(i+9.),9.);
-   float w=fwidth(G.x)+fwidth(G.y); w=clamp(w,.02,.5); float tw=.75+.25*sin(uTime*(2.+4.*h.x)+h.y*40.); st+=b*exp(-dot(f,f)/(w*w*.55))*tw*mix(vec3(1.,.82,.65),vec3(.7,.82,1.),h.x); }
+  for(int k=0;k<2;k++){ vec2 G=g*(1.+float(k)*1.1)+float(k)*17.; vec2 i=floor(G); vec2 h=h22(i+3.); vec2 f=fract(G)-.2-.6*h; float hh=h21(i+9.), b=pow(hh,120.)*2.2+pow(hh,22.)*.16;
+   float w=fwidth(G.x)+fwidth(G.y); w=clamp(w,.02,.5); float tw=.75+.25*sin(uTime*(2.+4.*h.x)+h.y*40.); st+=b*exp(-dot(f,f)/(w*w*.3))*tw*mix(vec3(1.,.82,.65),vec3(.7,.82,1.),h.x); }
   float mw=fbm2(g*.055+3.); float band=exp(-pow(dot(d,normalize(vec3(.75,.35,-.2)))*3.2,2.)); c+=vec3(.5,.62,1.)*band*mw*mw*.012*uNight;
-  c+=st*uNight*.55*(1.-a)*smoothstep(.0,.22,d.y);
+  c+=st*uNight*uNight*.30*(1.-a)*smoothstep(.0,.22,d.y);
   float r=acos(clamp(dot(d,uMoon),-1.,1.)), R=.0125; vec3 x=normalize(cross(uMoon,vec3(0,1,0))),y=cross(x,uMoon); vec2 p=vec2(dot(d,x),dot(d,y))/R;
   float ph=smoothstep(-.25,.5,p.x*.8+p.y*.35+sqrt(max(0.,1.-dot(p,p)))*.35); 
   if(uEnv<.5) c+=vec3(1.,.95,.86)*.42*smoothstep(1.,.93,length(p))*(.03+ph*(.72+.28*fbm2(p*2.2+4.)))*uNight*(1.-a);
@@ -146,12 +150,14 @@ export class Sky {
     const el = lerp(pts[i][1], pts[i + 1][1], clamp((sun - pts[i][0]) / (pts[i + 1][0] - pts[i][0]))) * Math.PI / 180;
     const T = transmittance(el), L = (this.L = this.L || {});
     U.uSun.value.set(Math.sin(AZ) * Math.cos(el), Math.sin(el), Math.cos(AZ) * Math.cos(el));
+    const mx = Math.max(...T, 1e-6), lo = smooth(0.13, 0.01, el) * 0.62; // у горизонта красный смягчаем до медового, иначе кадр монохромный
+    [1, 0.56, 0.27].forEach((w, i) => (T[i] = mx * lerp(T[i] / mx, w, lo)));
     const T2 = transmittance(el + 0.012, 2.2), under = smooth(-0.075, -0.01, el);
     U.uCloudC.value.set(...T2.map((t) => t * E0 * 0.42 * under));
     U.uSunC.value.set(...T.map((t) => t * E0));
     L.el = el; L.T = T; L.night = smooth(0.02, -0.095, el); U.uNight.value = L.night;
     L.day = smooth(-0.012, 0.03, el);
-    L.expo = Math.exp(lerp(Math.log(0.2), Math.log(0.34), smooth(0.24, 0.05, el)) + 1.62 * smooth(0.045, -0.03, el) + 1.15 * smooth(-0.02, -0.11, el));
+    L.expo = Math.exp(lerp(Math.log(0.27), Math.log(0.5), smooth(0.24, 0.05, el)) + 1.62 * smooth(0.045, -0.03, el) + 1.15 * smooth(-0.02, -0.11, el));
     L.floor = 0.0022 + 0.02 * L.night;
     return L;
   }
