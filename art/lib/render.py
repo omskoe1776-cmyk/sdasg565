@@ -58,7 +58,7 @@ nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Backgr
 s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = EXP + 4.2 - 1.2
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); link(cam); s.camera = cam
 VIEW = {'f34': (-38, 12, 35), 'r34': (142, 12, 35), 'side': (90, 6, 50), 'sideR': (-90, 6, 50), 'front': (0, 8, 50), 'rear': (180, 8, 50), 'top': (-30, 60, 50),
-        'game': (180, 14, 40), 'low34': (-50, 4, 28), 'f34R': (38, 10, 35), 'r34R': (-142, 16, 35), 'fl': (-20, 6, 50), 'inside': (30, 35, 50)}
+        'game': (180, 14, 40), 'low34': (-50, 4, 28), 'f34R': (38, 10, 35), 'r34R': (-142, 16, 35), 'fl': (-20, 6, 50), 'fclose': (-25, 8, 85), 'inside': (30, 35, 50)}
 s.render.resolution_x = W; s.render.resolution_y = H; s.cycles.samples = S; s.cycles.use_denoising = True; s.cycles.max_bounces = 6; s.cycles.transparent_max_bounces = 24
 files = []
 for i, v in enumerate(views):

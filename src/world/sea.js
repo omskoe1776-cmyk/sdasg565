@@ -59,7 +59,7 @@ void main(){ vec3 V=uCam-wp; float d=length(V); V/=d; float t=uTime;
       this.sPos.set(cx, 0, cz); this.mat.uniforms.uS.value.set(cx, cz, 0);
       this.sc.position.set(cx, 800, cz); this.sc.lookAt(cx, 0, cz); this.sc.updateMatrixWorld();
       const s = this.scene, r = this.r, bg = r.getClearColor(new THREE.Color()), sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
-      s.overrideMaterial = this.sm; r.setClearColor(0x000000, 1); r.setRenderTarget(this.shore); r.clear(); r.render(s, this.sc); s.overrideMaterial = null; r.setRenderTarget(null); r.setClearColor(bg); r.shadowMap.autoUpdate = sh;
+      s.overrideMaterial = this.sm; r.setRenderTarget(this.shore); r.setClearColor(new THREE.Color(-14, 0, 0), 1); /* где берега нет — глубина */ r.clear(); r.render(s, this.sc); s.overrideMaterial = null; r.setRenderTarget(null); r.setClearColor(bg); r.shadowMap.autoUpdate = sh;
     }
   }
 }

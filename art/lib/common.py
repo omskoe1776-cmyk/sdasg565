@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix, Euler, noise
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 MODELS = os.path.join(ROOT, 'public', 'models')
-WORK = '/home/murmur/work'
+WORK = os.environ.get('SUNDRIFT_WORK') or os.path.join(ROOT, '.cache', 'art')
 os.makedirs(WORK, exist_ok=True)
 V = Vector
 rad = math.radians

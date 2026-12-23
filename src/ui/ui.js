@@ -21,7 +21,7 @@ export class UI {
 <section class="scr end shade" data-s="over"></section><div class="toast"></div><div class="fade"></div>`;
     const $ = (s) => this.root.querySelector(s); this.e = { sc: $('.sc span'), di: $('.sc small'), ch: $('.ch'), cs: $('.ch span'), cm: $('.ch b'), no: $('.note'), sp: $('.sp span'), ds: $('.hud .ds'), hz: $('.hud .hz'), gn: $('.hud .gn'), hint: $('.hint'), over: $('[data-s=over]'), toast: $('.toast'), fade: $('.fade'), lds: $('.load .ds') };
     this.root.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) this.act(b.dataset.a); if (b.dataset.p) this.act('paint', +b.dataset.p); if (b.dataset.car) this.act('car', b.dataset.car); };
-    this.v = {}; if (this.res) this.result(this.res); this.show(st);
+    this.v = {}; this.hs = undefined; if (this.res) this.result(this.res); this.show(st);
   }
   show(s) { this.state = s; this.root.querySelectorAll('[data-s]').forEach((x) => x.classList.toggle('on', x.dataset.s === s)); }
   progress(k) { this.e.lds.setAttribute('cy', 90 - 62 * k); }

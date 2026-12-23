@@ -44,7 +44,7 @@ export class TrafficView {
       if (!this.M.has(c.type)) continue; seen.add(c.id); let v = this.act.get(c.id);
       if (!v) { v = (this.pool[c.type] ||= []).pop() || new Vehicle(this.M, c.type, 0xffffff, false); v.color(TR[(c.ci * TR.length) | 0]); v.type = c.type; this.scene.add(v.root); this.act.set(c.id, v); }
       T.pos(c.s, c.v, q); T.frame(c.s, f); const back = c.dirS < 0 && !c.dead || c.back; if (c.dirS < 0) c.back = true;
-      v.pose(q.x, f.y + f.bank * c.v, q.z, f.h + (back ? Math.PI : 0) + c.yaw, Math.atan(f.sl) * (back ? -1 : 1), 0, c.spin, 0);
+      v.pose(q.x, f.y + f.bank * c.v, q.z, f.h + (back ? Math.PI : 0) + c.yaw, Math.atan(f.sl) * (back ? -1 : 1), -f.bank * Math.cos(c.yaw) * (back ? -1 : 1), c.spin, 0);
       v.lod(Math.hypot(q.x - run.car.x, q.z - run.car.z) > 26 ? 1 : 0); if (v.envT !== env || v.k !== kEnv) { v.env(env, kEnv); v.envT = env; v.k = kEnv; } v.lights(c.dead ? 0 : Math.max(0.12, night), c.dead ? 1 : 0, night);
       if (night > 0.05 && pools.length < 5 && c.s > run.car.s - 10 && c.s < run.car.s + 170) pools.push([c.s, c.v, back ? -1 : 1, night]);
     }

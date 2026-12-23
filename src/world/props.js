@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CHUNK } from './track.js';
 import { seat } from './terrain.js';
 import { rng, noise2, lerp, clamp, smooth } from './noise.js';
-import { propMaterial, coarse } from './models.js';
+import { propMaterial, coarse, mirror } from './models.js';
 import { attach } from '../render/shared.js';
 import { bake } from './impostor.js';
 const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [55, 900, 2], rail: [24, 330, 2], sign: [90, 420, 1], build: [36, 950, 2], pole: [90, 700, 2] };
@@ -12,9 +12,10 @@ const SPAN = 42;
 export class Props {
   constructor(scene, track, models, q, r) {
     this.scene = scene; this.track = track; this.M = models; this.q = q; this.ch = new Map(); this.types = {}; this.lastS = -1e9; this.lamps = [];
-    for (const k of models.names(/^(?!car_|traffic_)/)) {
-      const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l0: l1, f0: far, far: { value: far }, sets: [] }; t.scale = () => { t.l1 = l1 * (q.lod < 0.7 ? 0.28 : q.lod); t.far.value = far * (far < 200 ? q.lod : kind === 'build' || kind === 'tree' ? (q.lod < 0.7 ? 0.62 : Math.min(1, 0.45 + 0.55 * q.lod)) : 1); if (t.l2) t.l2 = q.lod < 0.7 ? (t.imp ? 70 : 48) : (t.imp ? 150 : 170) * q.lod; };
-      for (const l of [0, 1]) { const p = models.parts(k, l); if (p) t.sets[l] = p.map((x) => ({ geo: x.geo, mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
+    const names = models.names(/^(?!car_|traffic_)/); if (models.has('sign_chevron')) names.push('sign_chevron~'); // ~ зеркальная пара
+    for (const k of names) {
+      const kind = kindOf(k), [l1, far, sh] = LOD[kind], src = k.replace('~', ''), sz = models.size(src), t = { kind, l0: l1, f0: far, far: { value: far }, sets: [] }; t.scale = () => { t.l1 = l1 * (q.lod < 0.7 ? 0.28 : q.lod); t.far.value = far * (far < 200 ? q.lod : kind === 'build' || kind === 'tree' ? (q.lod < 0.7 ? 0.62 : Math.min(1, 0.45 + 0.55 * q.lod)) : 1); if (t.l2) t.l2 = q.lod < 0.7 ? (t.imp ? 70 : 48) : (t.imp ? 150 : 170) * q.lod; };
+      for (const l of [0, 1]) { const p = models.parts(src, l); if (p) t.sets[l] = p.map((x) => ({ geo: src === k ? x.geo : mirror(x.geo), mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
       // третий уровень: LOD1 без теней за пределами карты теней, у деревьев — снимок
       if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = 150; t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
       if (/build|cliff|rail|rock|pole|sign|agave/.test(kind) && t.sets[1]) { t.l2 = 170; t.sets[2] = t.sets[1].map((x) => ({ ...x, geo: coarse(x.geo, kind === 'build' ? 0.3 : 0.35), sh: false, im: null, cap: 0 })); }
@@ -44,6 +45,7 @@ export class Props {
     if (s0 < -70) return out;
     const e = new THREE.Euler(), Q = new THREE.Quaternion(), Mx = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3();
     const add = (k, s, v, o = {}) => {
+      if (o.flip) k += '~';
       if (!k || !this.types[k]) return; T.pos(s, v, q); const y = o.y ?? T.ground(s, v, q.x, q.z) - (o.sink || 0); if (o.minY !== undefined && y < o.minY) return;
       e.set(o.pitch || 0, o.ry ?? r() * 6.283, o.roll || 0, 'YXZ'); const sc = o.sc || 1; S.set(sc, sc * (o.sy || 1), sc * (o.sz || 1)); Mx.compose(P.set(q.x, y, q.z), Q.setFromEuler(e), S);
       const b = 1 + (r() - 0.5) * (o.tv ?? 0.3), h = (r() - 0.5) * (o.tv ?? 0.3) * 0.5; (out[k] ||= []).push({ m: Mx.toArray(), s, x: q.x, z: q.z, c: [b * (1 + h), b, b * (1 - h)] });

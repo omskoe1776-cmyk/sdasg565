@@ -134,14 +134,17 @@ export class Sky {
     Object.assign(rt.texture, { wrapS: 1000, wrapT: 1000, wrapR: 1000, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const nm = pass(N3_F, { uZ: { value: 0 } });
     for (let i = 0; i < n; i++) { nm.uniforms.uZ.value = (i + 0.5) / n; draw(renderer, nm, rt, i); }
-    this.cw = q.cloud; this.ch = q.cloud / 4;
-    this.c = [0, 1, 2].map(() => { const t = new THREE.WebGLRenderTarget(this.cw, this.ch, { depthBuffer: false }); t.texture.wrapS = THREE.RepeatWrapping; return t; });
+    this.clouds(q.cloud);
     this.cM = pass(CLOUD_F, { uN: { value: rt.texture }, uSunD: { value: new THREE.Vector3() }, uT: { value: 0 }, uOff: { value: new THREE.Vector2(0.13, 0.42) } });
     this.strip = 0; this.strips = 48; this.full = true;
     const mk = (env) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DOME_V, fragmentShader: 'precision highp float; out vec4 o;\n' + DOME_F, uniforms: { ...U, uEnv: { value: env } }, depthWrite: false, depthTest: !env, side: THREE.DoubleSide });
     this.dome = new THREE.Mesh(fsGeometry, mk(0)); this.dome.frustumCulled = false; this.dome.renderOrder = 5; scene.add(this.dome);
     this.envScene = new THREE.Scene(); const e = new THREE.Mesh(fsGeometry, mk(1)); e.frustumCulled = false; this.envScene.add(e);
     this.pm = new THREE.PMREMGenerator(renderer); this.lastEnv = -9; this.envT = 0;
+  }
+  clouds(w) { // при смене качества облака перерисовываются в новом размере
+    if (this.cw === w) return; this.c?.forEach((t) => t.dispose()); this.cw = w; this.ch = w / 4; this.full = true; this.strip = 0;
+    this.c = [0, 1, 2].map(() => { const t = new THREE.WebGLRenderTarget(this.cw, this.ch, { depthBuffer: false }); t.texture.wrapS = THREE.RepeatWrapping; return t; });
   }
   // sun 1→0: высота, цвета, экспозиция
   look(sun) {

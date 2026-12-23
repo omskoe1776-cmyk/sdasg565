@@ -30,6 +30,11 @@ export class Models {
       return { mat, geo: gs.length > 1 ? mergeGeometries(gs) : gs[0] }; });
   }
 }
+// зеркало по X с правильным обходом граней
+export function mirror(g) {
+  const o = g.clone().scale(-1, 1, 1), n = o.attributes.position.count, I = o.index ? Array.from(o.index.array) : Array.from({ length: n }, (_, i) => i);
+  for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; o.setIndex(I); return o;
+}
 // грубая версия для дали: те же вершины, меньше треугольников
 export function coarse(g, k) {
   const p = g.attributes.position, n = p.count, src = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i); if (src.length < 240) return g;
