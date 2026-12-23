@@ -9,7 +9,7 @@ export class Vehicle {
       const src = sc.clone(true), moved = [], G = [src];
       src.traverse((o) => {
         if (/^wheel_/.test(o.name)) moved.push(o);
-        if (!o.isMesh) return; o.castShadow = hero ? !/glass|light|lens|plate/.test(o.material.name) : /^paint/.test(o.material.name) || (!l && /rubber|trim/.test(o.material.name) && !/^wheel/.test(o.parent.name)); o.receiveShadow = true;
+        if (!o.isMesh) return; o.castShadow = hero ? (l ? /^paint|trim|rubber/ : /^(?!.*(glass|light|lens|plate))/).test(o.material.name) : /^paint/.test(o.material.name) || (!l && /rubber|trim/.test(o.material.name) && !/^wheel/.test(o.parent.name)); o.receiveShadow = true;
         // задний ход сделан тем же материалом, что и фары: светить должно только то, что смотрит вперёд
         if (o.material.name === 'light_head' && !o.geometry.attributes.aFr) { src.updateMatrixWorld(true); const P = o.geometry.attributes.position, F = new Float32Array(P.count), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) F[i] = v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).z > 0 ? 1 : 0; o.geometry.setAttribute('aFr', new THREE.BufferAttribute(F, 1)); }
         const n = o.material.name; if (!this.mats[n]) this.mats[n] = this.make(o.material, n, color, hero); o.material = this.mats[n]; if (/glass/.test(n)) o.renderOrder = 6;

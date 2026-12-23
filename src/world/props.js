@@ -13,7 +13,7 @@ export class Props {
   constructor(scene, track, models, q, r) {
     this.scene = scene; this.track = track; this.M = models; this.q = q; this.ch = new Map(); this.types = {}; this.lastS = -1e9; this.lamps = [];
     for (const k of models.names(/^(?!car_|traffic_)/)) {
-      const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l0: l1, f0: far, far: { value: far }, sets: [] }; t.scale = () => { t.l1 = l1 * q.lod; t.far.value = far * (far < 200 ? q.lod : kind === 'build' || kind === 'tree' ? (q.lod < 0.7 ? 0.62 : Math.min(1, 0.45 + 0.55 * q.lod)) : 1); if (t.l2) t.l2 = q.lod < 0.7 ? (t.imp ? 70 : 48) : (t.imp ? 150 : 170) * q.lod; };
+      const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l0: l1, f0: far, far: { value: far }, sets: [] }; t.scale = () => { t.l1 = l1 * (q.lod < 0.7 ? 0.28 : q.lod); t.far.value = far * (far < 200 ? q.lod : kind === 'build' || kind === 'tree' ? (q.lod < 0.7 ? 0.62 : Math.min(1, 0.45 + 0.55 * q.lod)) : 1); if (t.l2) t.l2 = q.lod < 0.7 ? (t.imp ? 70 : 48) : (t.imp ? 150 : 170) * q.lod; };
       for (const l of [0, 1]) { const p = models.parts(k, l); if (p) t.sets[l] = p.map((x) => ({ geo: x.geo, mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
       // третий уровень: LOD1 без теней за пределами карты теней, у деревьев — снимок
       if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = 150; t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
@@ -64,6 +64,12 @@ export class Props {
       if (deep(s) || (!tun && f.k < -0.0045 && type !== 'cliffs') || (type === 'village' && noise2(s / 26, 5.5) > -0.1)) rail(deep(s) || type === 'village' ? 'stone_wall' : 'guardrail', -7.42);
       // шевроны на внешней стороне крутых поворотов
       if (Math.abs(f.k) > 0.0085 && !tun && Math.round(s / 4) % 3 === 0) { const v = Math.sign(f.k) * 8.5; add('sign_chevron', s, v, { ry: f.h + Math.PI + Math.sign(f.k) * -0.25, y: Math.max(T.ground(s, v), y(v)) - 0.05, tv: 0.05, flip: f.k > 0 }); }
+    }
+    // концы каменной стенки: последняя секция отворачивает от дороги и уходит в землю, торца не видно
+    const stone = (s, d) => { const c = T.sectionAt(s), t = c.type; if (s < 0 || t === 'tunnel') return false; const dv = t === 'viaduct' && s > c.s0 + 14 && s < c.s1 - 14; return d > 0 ? t === 'viaduct' || t === 'village' || t === 'lighthouse' : dv || (t === 'village' && noise2(s / 26, 5.5) > -0.1); };
+    for (let s = s0 + 2; s < s0 + CHUNK; s += 4) for (const d of [1, -1]) if (stone(s, d)) for (const w of [1, -1]) if (!stone(s + 4 * w, d)) {
+      const sa = s + 2 * w, sb = sa + 3.3 * w, va = 7.42 * d, vb = 9.5 * d, fa = T.frame(sa, {}), a = T.pos(sa, va, {}), b = T.pos(sb, vb, {}), ya = fa.y + fa.bank * va - 0.1, yb = Math.min(ya, T.ground(sb, vb)) - 1.12, dh = Math.hypot(b.x - a.x, b.z - a.z), X = Math.atan2((b.x - a.x) * w, (b.z - a.z) * w);
+      add('stone_wall', (sa + sb) / 2, (va + vb) / 2, { ry: X + (d < 0 ? Math.PI : 0), y: (ya + yb) / 2, sz: Math.hypot(dh, yb - ya) / 4 + 0.02, pitch: Math.atan2((yb - ya) * w, dh) * (d < 0 ? 1 : -1), tv: 0.12 });
     }
     // --- столбы и фонари
     if (type === 'village' && !tun) for (let s = s0 + 16; s < s0 + CHUNK; s += 32) { T.frame(s, f); add('lamp_post', s, 8.15, { ry: f.h + Math.PI / 2, tv: 0.05 }); this.lampAt(ci, s); }
@@ -145,7 +151,7 @@ export class Props {
     const cx = cam.position.x, cz = cam.position.z, L = {};
     for (const o of this.ch.values()) for (const k in o) { const t = this.types[k], a = (L[k] ||= [[], [], []]), f2 = t.far.value ** 2, n2 = t.l1 * t.l1, m2 = t.l2 ? t.l2 * t.l2 : 1e12; for (const i of o[k]) { if (i.s < s - 34) continue; const d = (i.x - cx) ** 2 + (i.z - cz) ** 2; if (d > f2) continue; a[d > m2 ? 2 : d < n2 || !t.sets[1] ? 0 : 1].push(i); } }
     for (const k in this.types) { const t = this.types[k]; t.sets.forEach((set, l) => { const list = L[k]?.[l] || []; for (const p of set) {
-      if (list.length > p.cap) { if (p.im) { this.scene.remove(p.im); p.im.dispose(); } p.cap = Math.ceil(list.length * 1.4) + 8; const im = (p.im = new THREE.InstancedMesh(p.geo, p.mat, p.cap)); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); im.frustumCulled = false; im.castShadow = p.sh; im.userData.rail = l === 1 && t.kind !== 'build' && t.kind !== 'tree'; if (im.userData.rail && this.q.lod < 0.7) im.castShadow = false; im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); }
+      if (list.length > p.cap) { if (p.im) { this.scene.remove(p.im); p.im.dispose(); } p.cap = Math.ceil(list.length * 1.4) + 8; const im = (p.im = new THREE.InstancedMesh(p.geo, p.mat, p.cap)); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); im.frustumCulled = false; im.castShadow = p.sh; im.userData.rail = t.kind === 'rail' || (t.kind === 'build' && /misc/.test(p.mat.name)) || (l === 1 && t.kind !== 'build' && t.kind !== 'tree'); if (im.userData.rail && this.q.lod < 0.7) im.castShadow = false; im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); }
       if (!p.im) continue; p.im.count = list.length; p.im.visible = list.length > 0; const A = p.im.instanceMatrix.array, C = p.im.instanceColor.array; for (let i = 0; i < list.length; i++) { A.set(list[i].m, i * 16); if (l === 2 && t.imp) { const m = list[i].m, j = i * 16, sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]); A[j] = A[j + 10] = sx; A[j + 5] = sy; A[j + 1] = A[j + 2] = A[j + 4] = A[j + 6] = A[j + 8] = A[j + 9] = 0; } C.set(list[i].c, i * 3); }
       p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }); }
   }

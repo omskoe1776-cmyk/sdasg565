@@ -50,7 +50,7 @@ float line(float x,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,abs(x)); }`
  // трещины и битумные швы
  float cm=smoothstep(.6,.8,fbm2(p/vec2(5.,13.)+20.)); float cr=crack(p*vec2(.95,.6)+n2*1.3+n3*.5); float cl=(1.-smoothstep(0.,.011+aa*.8,cr))*cm; c*=1.-.4*cl; r=mix(r,.97,cl); nxy*=1.-cl;
  float sx=(fbm2(vec2(s/5.,floor(s/60.)))-.5)*1.7+(h21(vec2(floor(s/60.),2.))-.5)*7.; float tar=line(v-sx,.035+.03*n2,aa)*step(.45,h21(vec2(floor(s/60.),7.))); 
- float jn=line(v-.06*sin(s*.7)-.18,.02,aa)*.7; tar=max(tar,jn); c=mix(c,vec3(.016),tar*.85); r=mix(r,.6,tar);
+ float jn=line(v-.06*sin(s*.7)-.18,.02,aa)*.7; tar=max(tar,jn); c=mix(c,vec3(.02),tar*.8); r=mix(r,.86,tar);
  // разметка
  float wear=smoothstep(.22,.62,texture(tAn,p/1.7).b*.5+n2*.62-tr*.12+.1); float curve=smoothstep(.003,.006,abs(vR.z));
  float dash=smoothstep(-aas,aas,abs(fract(s/9.)*9.-4.5)-2.25); float mid=mix(line(v,.065,aa)*dash,max(line(v-.13,.055,aa),line(v+.13,.055,aa)),curve);
