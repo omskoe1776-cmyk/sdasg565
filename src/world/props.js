@@ -4,7 +4,7 @@ import { CHUNK } from './track.js';
 import { rng, noise2, lerp, clamp, smooth } from './noise.js';
 import { propMaterial } from './models.js';
 import { bake } from './impostor.js';
-const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [80, 900, 2], rail: [60, 330, 1], sign: [90, 420, 1], build: [160, 950, 2], pole: [90, 700, 2] };
+const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [55, 900, 2], rail: [24, 330, 2], sign: [90, 420, 1], build: [36, 950, 2], pole: [90, 700, 2] };
 const kindOf = (k) => /grass/.test(k) ? 'grass' : /bush/.test(k) ? 'bush' : /agave/.test(k) ? 'agave' : /pine|cypress/.test(k) ? 'tree' : /^rock/.test(k) ? 'rock' : /cliff/.test(k) ? 'cliff' : /guard|wall/.test(k) ? 'rail' : /sign/.test(k) ? 'sign' : /pole|lamp/.test(k) ? 'pole' : 'build';
 export class Props {
   constructor(scene, track, models, q, r) {
@@ -14,6 +14,7 @@ export class Props {
       for (const l of [0, 1]) { const p = models.parts(k, l); if (p) t.sets[l] = p.map((x) => ({ geo: x.geo, mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
       // третий уровень: LOD1 без теней за пределами карты теней, у деревьев — снимок
       if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = Math.max(130, 150 * q.lod); t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
+      if ((kind === 'build' || kind === 'cliff') && t.sets[1]) { t.l2 = 170; t.sets[2] = t.sets[1].map((x) => ({ ...x, sh: false, im: null, cap: 0 })); }
       this.types[k] = t;
     }
     const n = (re) => models.names(re);
@@ -56,7 +57,7 @@ export class Props {
     if (tun && last) { T.frame(sec.s1 - 0.2, f); add('tunnel_portal', sec.s1 - 0.2, 0, { ry: f.h, y: f.y - 0.05, tv: 0 }); }
     if (via) for (let n = 0; ; n++) { const s = sec.s0 + 6 + n * 12; if (s >= Math.min(sec.s1, s0 + CHUNK)) break; if (s < s0) continue; T.frame(s, f); add('viaduct', s, 0, { ry: f.h, y: f.y - 0.12, pitch: -Math.atan(f.sl), tv: 0.05 }); }
     // --- дома: площадки уже вшиты в рельеф (см. prepare)
-    if (sec.houses) for (const h of sec.houses) if (h.s >= s0 && h.s < s0 + CHUNK) add(F.house[h.i % Math.max(1, F.house.length)], h.s, h.v, { ry: h.ry, y: h.y, tv: 0.1 });
+    if (sec.houses) for (const h of sec.houses) if (h.s >= s0 && h.s < s0 + CHUNK) { this.yard(h, add, pick, r); add(F.house[h.i % Math.max(1, F.house.length)], h.s, h.v, { ry: h.ry, y: h.y, tv: 0.14 }); }
     if (F.house.length && !tun && !via) for (let i = 0; i < 2; i++) if (r() < 0.35) { const s = s0 + r() * CHUNK, v = -90 - r() * 130; if (slope(s, v) < 0.45) add(pick(F.house), s, v, { sink: 1.2 }); }
     // --- море
     for (let i = 0; i < 2; i++) if (r() < 0.4) add(r() < 0.5 ? 'sailboat' : 'fishing_boat', s0 + r() * CHUNK, 110 + r() * 130, { y: 0.02, minY: -1, tv: 0.2 });
@@ -81,16 +82,26 @@ export class Props {
     if (F.grass.length) for (let i = 0; i < 1500 * this.q.dens; i++) { const s = s0 + r() * CHUNK, a = 7.9 + Math.pow(r(), 1.7) * 34, v = r() < 0.55 ? -a - 0.8 : a; const g = noise2(s / 9, v / 6 + 90) + 0.35 * noise2(s / 2.4, v / 2.4); if (g < 0.05 + (type === 'cliffs' ? 0.12 : 0) || deep(s)) continue; if (slope(s, v) > 0.8) continue; add(pick(F.grass), s, v, { sc: 0.55 + r() * 0.8, sink: 0.03, minY: 1, tv: 0.5 }); }
     return out;
   }
+  // двор: ограда с проходом, цветущие кусты у стен, пара кипарисов
+  yard(h, add, pick, r) {
+    const F = this.f, sg = Math.sign(h.v), sz = this.M.size(F.house[h.i % F.house.length]), hs = sz[0] / 2, hv = sz[2] / 2, near = Math.abs(h.v) < 26, front = h.v - sg * (hv + 2.1), f = this.track.frame(h.s, {});
+    if (near) for (let i = -1; i <= 1; i++) if (i !== (h.i % 3) - 1) add('stone_wall', h.s + i * 4, front, { ry: f.h + (sg < 0 ? 0 : Math.PI), sink: 0.35, tv: 0.12 });
+    for (let i = 0; i < 7; i++) { const side = r() < 0.5 ? -1 : 1, fr = r() < 0.6; add(pick(F.bush), h.s + (fr ? side * (1.6 + r() * hs) : side * (hs + 0.9)), fr ? h.v - sg * (hv + 0.9) : h.v + (r() - 0.5) * hv * 2, { sc: 0.4 + r() * 0.42, sink: 0.05, tv: 0.4 }); }
+    if (F.cyp.length) for (const side of [-1, 1]) if (r() < 0.55) add(pick(F.cyp), h.s + side * (hs + 1.5), h.v + sg * (r() - 0.2) * hv, { sc: 0.7 + r() * 0.45, sink: 0.1 });
+    if (r() < 0.6 && F.agave.length) add(pick(F.agave), h.s + (r() - 0.5) * hs * 2, front + sg * 0.6, { sc: 0.4 + r() * 0.35, sink: 0.03 });
+  }
   lampAt(ci, s) { const T = this.track, p = T.pos(s, 6.6, {}); this.lamps.push({ ci, s, x: p.x, z: p.z }); }
   nearLamps(s) { return this.lamps.filter((l) => l.s > s - 25 && l.s < s + 110).slice(0, 4); }
-  night(k) { for (const n in this.types) for (const set of this.types[n].sets) for (const p of set || []) if (/glow|lamp|window|light/i.test(p.mat.name)) p.mat.emissiveIntensity = k * (/window/i.test(p.mat.name) ? 0.9 : 5); }
+  night(k) { for (const n in this.types) for (const set of this.types[n].sets) for (const p of set || []) if (/glow|lamp|window|light/i.test(p.mat.name)) p.mat.emissiveIntensity = k * (/window/i.test(p.mat.name) ? 3.2 : 5); }
   // площадки под дома — до постройки рельефа секции
   prepare(sec) {
     if (sec.ready) return; sec.ready = true; const T = this.track, r = rng(sec.seed + 5), f = {};
     if (sec.type === 'village' && this.f.house.length) {
       sec.houses = []; let k = (r() * 9) | 0;
       const put = (s, v, yaw) => { if (sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 13)) return; const sz = this.M.size(this.f.house[k % this.f.house.length]), y = T.addPad(sec, s, v, sz[0] / 2 + 0.6, sz[2] / 2 + 0.6, 4.5, 0); sec.houses.push({ s, v, y, i: k++, ry: T.frame(s, f).h + yaw }); };
-      for (let s = sec.s0 + 45; s < sec.s1 - 40; s += 13 + r() * 9) { if (r() < 0.8) put(s, -18 - r() * 5, -Math.PI / 2); if (r() < 0.6) put(s + 6, -36 - r() * 14, -Math.PI / 2 + (r() - 0.5) * 0.5); if (r() < 0.42) put(s + 3, 20 + r() * 6, Math.PI / 2); if (r() < 0.4) put(s + 8, 42 + r() * 10, Math.PI / 2 + (r() - 0.5) * 0.5); }
+      for (let s = sec.s0 + 22; s < sec.s1 - 18; s += 13.2 + r() * 4) {
+        if (r() < 0.9) put(s, -16.5 - r() * 3.5, -Math.PI / 2); if (r() < 0.8) put(s + 6, -32 - r() * 8, -Math.PI / 2 + (r() - 0.5) * 0.4); if (r() < 0.6) put(s + 2, -50 - r() * 14, -Math.PI / 2 + (r() - 0.5) * 0.7); if (r() < 0.35) put(s + 9, -74 - r() * 22, -Math.PI / 2 + (r() - 0.5) * 0.9);
+        if (r() < 0.5) put(s + 3, 18.5 + r() * 5, Math.PI / 2); if (r() < 0.5) put(s + 8, 37 + r() * 10, Math.PI / 2 + (r() - 0.5) * 0.5); }
     }
     if (sec.type === 'lighthouse') T.addPad(sec, sec.s0 + Math.floor((sec.s1 - sec.s0) / CHUNK / 2) * CHUNK + 34, 37, 6, 6, 8);
   }
@@ -100,7 +111,7 @@ export class Props {
     for (const o of this.ch.values()) for (const k in o) { const t = this.types[k], a = (L[k] ||= [[], [], []]), f2 = t.far * t.far, n2 = t.l1 * t.l1, m2 = t.l2 ? t.l2 * t.l2 : 1e12; for (const i of o[k]) { if (i.s < s - 34) continue; const d = (i.x - cx) ** 2 + (i.z - cz) ** 2; if (d > f2) continue; a[d > m2 ? 2 : d < n2 || !t.sets[1] ? 0 : 1].push(i); } }
     for (const k in this.types) { const t = this.types[k]; t.sets.forEach((set, l) => { const list = L[k]?.[l] || []; for (const p of set) {
       if (list.length > p.cap) { if (p.im) { this.scene.remove(p.im); p.im.dispose(); } p.cap = Math.ceil(list.length * 1.4) + 8; const im = (p.im = new THREE.InstancedMesh(p.geo, p.mat, p.cap)); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); im.frustumCulled = false; im.castShadow = p.sh; im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); }
-      if (!p.im) continue; p.im.count = list.length; p.im.visible = list.length > 0; const A = p.im.instanceMatrix.array, C = p.im.instanceColor.array; for (let i = 0; i < list.length; i++) { A.set(list[i].m, i * 16); if (l === 2) { const m = list[i].m, j = i * 16, sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]); A[j] = A[j + 10] = sx; A[j + 5] = sy; A[j + 1] = A[j + 2] = A[j + 4] = A[j + 6] = A[j + 8] = A[j + 9] = 0; } C.set(list[i].c, i * 3); }
+      if (!p.im) continue; p.im.count = list.length; p.im.visible = list.length > 0; const A = p.im.instanceMatrix.array, C = p.im.instanceColor.array; for (let i = 0; i < list.length; i++) { A.set(list[i].m, i * 16); if (l === 2 && t.imp) { const m = list[i].m, j = i * 16, sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]); A[j] = A[j + 10] = sx; A[j + 5] = sy; A[j + 1] = A[j + 2] = A[j + 4] = A[j + 6] = A[j + 8] = A[j + 9] = 0; } C.set(list[i].c, i * 3); }
       p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }); }
   }
 }

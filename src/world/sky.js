@@ -157,7 +157,7 @@ export class Sky {
     U.uSunC.value.set(...T.map((t) => t * E0));
     L.el = el; L.T = T; L.night = smooth(0.02, -0.095, el); U.uNight.value = L.night;
     L.day = smooth(-0.012, 0.03, el);
-    L.expo = Math.exp(lerp(Math.log(0.27), Math.log(0.5), smooth(0.24, 0.05, el)) + 1.62 * smooth(0.045, -0.03, el) + 1.15 * smooth(-0.02, -0.11, el));
+    L.expo = Math.exp(lerp(Math.log(0.32), Math.log(0.5), smooth(0.24, 0.05, el)) + 1.62 * smooth(0.045, -0.03, el) + 1.15 * smooth(-0.02, -0.11, el));
     L.floor = 0.0022 + 0.02 * L.night;
     return L;
   }

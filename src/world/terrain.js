@@ -25,7 +25,7 @@ export function buildChunk(track, ci, near) {
     }
   }
   const f = track.frame(s0, {}), ox = f.x, oz = f.z, n = nr * nc;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), dat = new Float32Array(n * 3), idx = [];
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), dat = new Float32Array(n * 4), idx = [];
   for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
     const k = (i + 1) * nc + j, m = (i * nc + j) * 3, a = k - nc, b = k + nc, c = j ? k - 1 : k, d = j < nc - 1 ? k + 1 : k;
     pos[m] = X[k] - ox; pos[m + 1] = Y[k]; pos[m + 2] = Z[k] - oz;
@@ -35,7 +35,7 @@ export function buildChunk(track, ci, near) {
     const s = s0 + i * step, p = track.params(s), v = C[j];
     // затенение у подножия врезки
     const ao = v < 0 ? 1 - 0.4 * smooth(15, 8.5, -v) * clamp(p.cut / 9) : 1;
-    dat[m] = ao; dat[m + 1] = v; dat[m + 2] = p.rock;
+    const w = (i * nc + j) * 4; dat[w] = ao; dat[w + 1] = v; dat[w + 2] = p.rock; dat[w + 3] = big ? 0 : track.yard(s, v);
   }
     for (let i = 0; i < nr - 1; i++) for (let j = 0; j < nc - 1; j++) {
     const a = i * nc + j, b = a + 1, c = a + nc, d = c + 1;
@@ -43,7 +43,7 @@ export function buildChunk(track, ci, near) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('aDat', new THREE.BufferAttribute(dat, 3)); g.setIndex(idx); g.computeBoundingSphere();
+  g.setAttribute('aDat', new THREE.BufferAttribute(dat, 4)); g.setIndex(idx); g.computeBoundingSphere();
   return { g, ox, oz };
 }
 
@@ -52,10 +52,10 @@ export function terrainMaterial(tex) {
   m.onBeforeCompile = (sh) => {
     attach(sh);
     for (const [k, t] of Object.entries({ tRc: 'cliff_c', tRn: 'cliff_n', tSc: 'strata_c', tSn: 'strata_n', tDc: 'dirt_c', tDn: 'dirt_n', tGc: 'grass_c', tGn: 'grass_n' })) sh.uniforms[k] = { value: tex[t] };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aDat; varying vec3 vDat; varying vec3 vNw;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aDat; varying vec4 vDat; varying vec3 vNw;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDat=aDat; vNw=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D tRc,tRn,tSc,tSn,tDc,tDn,tGc,tGn; varying vec3 vDat; varying vec3 vNw; vec3 gN; float gR;
+uniform sampler2D tRc,tRn,tSc,tSn,tDc,tDn,tGc,tGn; varying vec4 vDat; varying vec3 vNw; vec3 gN; float gR;
 ${NOISE_GLSL}
 vec3 nm(vec3 t,float k){ vec2 q=(t.xy*2.-1.)*k; return vec3(q,1.); }`)
       .replace('#include <map_fragment>', /* glsl */`
@@ -79,7 +79,8 @@ vec3 nm(vec3 t,float k){ vec2 q=(t.xy*2.-1.)*k; return vec3(q,1.); }`)
  float slope=N.y+(m2-.5)*.22+(m3-.5)*.1;
  float wr=smoothstep(.80,.66,slope+(rh-.5)*-.18), wd=max(smoothstep(.93,.80,slope),smoothstep(.55,.72,m2)*.75); wd=max(wd,smoothstep(11.5,8.,abs(vDat.y)+m3*2.));
  wd=max(wd,sh); wd=smoothstep(.3,.7,wd+(dn.b-gn.b)*.35);
- vec3 col=mix(gc,dc,wd); col=mix(col,vec3(.62,.55,.43)*(.7+.5*dc.g),sh*.7*(1.-wr)); col=mix(col,rock,wr);
+ float yd=smoothstep(.35,.6,vDat.w+(m2-.5)*.5+(m3-.5)*.25); wd=max(wd,yd);
+ vec3 col=mix(gc,dc,wd); col=mix(col,vec3(.56,.45,.31)*(.55+.9*dc.g),yd*.8); col=mix(col,vec3(.62,.55,.43)*(.7+.5*dc.g),sh*.7*(1.-wr)); col=mix(col,rock,wr);
  float gv_=fbm2(wp.xz/11.+31.)*.55+vn(wp.xz/3.1)*.3+vn(wp.xz/1.3)*.15; float scr=smoothstep(.50,.57,gv_+(m1-.5)*.35)*(1.-wr)*(1.-sh)*smoothstep(35.,130.,dist)*smoothstep(12.,20.,abs(vDat.y)); col=mix(col,mix(vec3(.075,.095,.035),vec3(.13,.125,.045),vn(wp.xz/2.)),scr*.88);
  float wet=smoothstep(1.3,.1,wp.y+m2*.8); col*=1.-.55*wet;
  diffuseColor.rgb=pow(col,vec3(1.08))*.92;

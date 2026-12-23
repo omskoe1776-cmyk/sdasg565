@@ -46,7 +46,7 @@ export class Run {
     c.update(dt, inp); this.traffic.update(dt, c.s);
     const drifting = c.drift && c.slip > 0.17 && c.V > 12;
     // солнце садится всё быстрее; пока держишь занос, оно почти стоит
-    const rate = (1 / 95) * (1 + this.time / 150);
+    const rate = (1 / 84) * (1 + this.time / 150);
     this.sun -= rate * (drifting ? 0.35 : 1) * dt;
     if (drifting) {
       const d = Math.sign(c.beta);

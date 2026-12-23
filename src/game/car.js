@@ -74,6 +74,9 @@ export class Car {
         if (vn > 3.2) { this.hit = vn; if (vn > 5.5) { this.drift = false; this.hold = 0; } this.yawRate *= 0.3; }
       }
     }
+    // угол кузова в заносе не проходит сквозь ограду: мягко отжимаем
+    const ra = wrap(this.yaw - p.h), wall = 7.05 - Math.abs(Math.sin(ra)) * 1.95 - Math.abs(Math.cos(ra)) * 0.78, ov = Math.abs(this.v) - Math.max(3.8, wall);
+    if (ov > 0) { const v2 = this.v - Math.sign(this.v) * ov * Math.min(1, dt * 16), q = tr.pos(this.s, v2, this._q || (this._q = {})); this.x = q.x; this.z = q.z; this.v = v2; }
     this.y = p.y + p.bank * this.v;
     // --- для глаза: крен/тангаж на пружинах, колёса, обороты
     const ay = this.V * dirR, ax = (this.V - V0) / dt;

@@ -130,6 +130,7 @@ export class Track {
       y += smooth(260, 760, t) * (15 + 330 * Math.max(0, ridged(x / 780 + 3, z / 780, 5) - 0.36)); // дальние вершины
       y += smooth(1.6, 5, t) * (p.rock * 2.6 * (ridged(x / 8.5, z / 8.5 + y * 0.05, 3) - 0.5) + 0.8 * fbm(x / 11, z / 11, 3)) * lerp(1, 0.55, smooth(10, 60, t));
     }
+    if (v < -20 && y < 8) y = 5 + 3 * Math.exp((y - 8) / 3); // суша не уходит под море
     if (p.valley > 0) {
       const fl = -3.5 + Math.max(0, -v - 46) * 0.55 + 3 * fbm(x / 21, z / 21, 3) + Math.max(0, v - 60) * -0.05;
       const side = v < 0 ? smooth(230, 60, a) : 1;
@@ -149,6 +150,7 @@ export class Track {
     }
     return y;
   }
+  yard(s, v) { const P = this.sectionAt(s).pads; let k = 0; if (P) for (const q of P) { const d = Math.hypot(Math.max(0, Math.abs(s - q.s) - q.hs), Math.max(0, Math.abs(v - q.v) - q.hv)); if (d < 5) k = Math.max(k, 1 - smooth(1.2, 5, d)); } return k; }
   addPad(sec, s, v, hs, hv, f = 5, dy = 0) {
     const y = this.ground(s, v) + dy; (sec.pads || (sec.pads = [])).push({ s, v, hs, hv, f, y }); return y;
   }

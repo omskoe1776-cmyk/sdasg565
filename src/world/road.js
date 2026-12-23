@@ -40,7 +40,7 @@ float line(float x,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,abs(x)); }`
  float n1=fbm2(p/vec2(5.,17.)), n2=fbm2(p/1.3+3.), n3=fbm2(p/vec2(1.1,30.)+8.);
  vec2 u1=p/2.6, u2=mat2(.8,.6,-.6,.8)*p/7.1;
  vec3 c=mix(texture(tA,u1).rgb,texture(tA,u2).rgb,.4); vec3 nn=texture(tAn,u1).rgb; vec2 nxy=(nn.xy*2.-1.)*.75;
- float lum=dot(c,vec3(.33)); c=mix(vec3(lum),c,.6)*.52*(.78+.5*n1); float r=.84;
+ float lum=dot(c,vec3(.33)); c=mix(vec3(lum),c,.6)*.64*(.78+.5*n1); float r=.84;
  // накат: две колеи на полосу
  float tr=exp(-pow((abs(av-2.8)-.82)/.36,2.)); c*=1.-.2*tr*(.5+n3); r-=.16*tr*(.6+.6*n3); nxy*=1.-.35*tr;
  // заплатки
@@ -62,7 +62,7 @@ float line(float x,float w,float aa){ return 1.-smoothstep(w-aa,w+aa,abs(x)); }`
  c=mix(c,gv,sd); nxy=mix(nxy,gb,sd); r=mix(r,.95,sd); c*=1.-.35*exp(-pow((av-e-.05)*9.,2.));
  diffuseColor.rgb=c; gR=clamp(r,.2,1.);
  vec3 N=normalize(vNw); vec3 T=normalize(cross(N,normalize(dFdx(vFogW)*dFdy(s)-dFdy(vFogW)*dFdx(s)+1e-9))); T=normalize(cross(vec3(0.,0.,1.),N)); 
- float fk=1./(1.+dot(vViewPosition,vViewPosition)*.0006); gN=normalize(N+vec3(nxy.x,0.,nxy.y)*fk*.8); gR=clamp(gR+.0*fk,.2,1.);`)
+ float fk=1./(1.+dot(vViewPosition,vViewPosition)*.0006)*mix(1.,.3,uNight)*mix(1.,.3,tunK(s)); gN=normalize(N+vec3(nxy.x,0.,nxy.y)*fk*.8); gR=clamp(gR+.0*fk,.2,1.);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', 'float tk=tunK(vR.y); reflectedLight.indirectDiffuse*=1.-.97*tk; reflectedLight.indirectSpecular*=1.-.94*tk; gVis=1.-tk; float bl=blobs(vFogW.xz); reflectedLight.indirectDiffuse*=bl; reflectedLight.indirectSpecular*=bl; reflectedLight.directDiffuse*=mix(1.,bl,.6); reflectedLight.indirectDiffuse+=diffuseColor.rgb*tunLamp(vR.y,abs(vR.x)/9.)*uTun.z;');
