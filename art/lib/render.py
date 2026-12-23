@@ -26,6 +26,17 @@ bpy.context.view_layer.update()
 for m in bpy.data.materials:
     if not m.use_nodes: continue
     m.use_backface_culling = False
+    if m.name.startswith('foliage'):   # листва в игре просвечивает: diffuse + translucent
+        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); out_ = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+        d = nt.nodes.new('ShaderNodeBsdfDiffuse'); t = nt.nodes.new('ShaderNodeBsdfTranslucent'); mx = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); m2 = nt.nodes.new('ShaderNodeMixShader')
+        bc = b.inputs['Base Color']
+        for q in (d, t):
+            q.inputs[0].default_value = bc.default_value
+            if bc.links: nt.links.new(bc.links[0].from_socket, q.inputs[0])
+        nt.links.new(d.outputs[0], mx.inputs[1]); nt.links.new(t.outputs[0], mx.inputs[2])
+        if b.inputs['Alpha'].links: nt.links.new(b.inputs['Alpha'].links[0].from_socket, m2.inputs[0])
+        else: m2.inputs[0].default_value = 1
+        nt.links.new(tr.outputs[0], m2.inputs[1]); nt.links.new(mx.outputs[0], m2.inputs[2]); nt.links.new(m2.outputs[0], out_.inputs[0])
 pts = np.array([o.matrix_world @ V(c) for o in allo if o.type == 'MESH' for c in o.bound_box])
 lo, hi = pts.min(0), pts.max(0)
 if os.environ.get('FOCUS'):

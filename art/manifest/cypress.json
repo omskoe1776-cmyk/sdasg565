@@ -1,0 +1,15 @@
+{
+ "file": "cypress.glb",
+ "tris": 1498,
+ "size": [
+  2.716,
+  8.818,
+  3.234
+ ],
+ "kind": "tree",
+ "notes": "Кипарис, плотное пламя.",
+ "lod1": "cypress_lod1.glb",
+ "lod1_tris": 613,
+ "trunk_radius": 0.2,
+ "kb": 438
+}
