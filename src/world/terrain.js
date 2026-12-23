@@ -10,6 +10,12 @@ const cols = (near) => {
   return [...L.map((v) => -v).reverse(), 0, ...R];
 };
 const COLS = [cols(false), cols(true)];
+// высота, на которой точка лежит на обеих сетках: вдали колонки редкие и срезают гребни
+export function seat(track, s, v) {
+  let y = track.ground(s, v); if (v > -43) return y;
+  for (const C of COLS) { let j = 0; while (C[j + 1] < v) j++; const t = (v - C[j]) / (C[j + 1] - C[j]); y = Math.min(y, track.ground(s, C[j]) * (1 - t) + track.ground(s, C[j + 1]) * t); }
+  return y;
+}
 const FAR = [-3000, -2100, -1500, -1150, -900, -740, -600, -480, -380, -290, -215, -155, -105, -68, -40, -19, -7.7, 7.7, 19, 32, 48, 75, 150];
 
 export function buildChunk(track, ci, near) {

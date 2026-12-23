@@ -1,8 +1,10 @@
 // Расстановка: семейства моделей по биомам, группами и с просветами; InstancedMesh + два LOD.
 import * as THREE from 'three';
 import { CHUNK } from './track.js';
+import { seat } from './terrain.js';
 import { rng, noise2, lerp, clamp, smooth } from './noise.js';
 import { propMaterial } from './models.js';
+import { attach } from '../render/shared.js';
 import { bake } from './impostor.js';
 const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [55, 900, 2], rail: [24, 330, 2], sign: [90, 420, 1], build: [36, 950, 2], pole: [90, 700, 2] };
 const kindOf = (k) => /grass/.test(k) ? 'grass' : /bush/.test(k) ? 'bush' : /agave/.test(k) ? 'agave' : /pine|cypress/.test(k) ? 'tree' : /^rock/.test(k) ? 'rock' : /cliff/.test(k) ? 'cliff' : /guard|wall/.test(k) ? 'rail' : /sign/.test(k) ? 'sign' : /pole|lamp/.test(k) ? 'pole' : 'build';
@@ -49,6 +51,8 @@ export class Props {
     const pick = (a) => a[(r() * a.length) | 0];
     // локальный уклон: крупное не сажаем на стену
     const slope = (s, v) => Math.abs(T.ground(s, v + 1) - T.ground(s, v - 1)) / 2;
+    // за центром кривизны поворота ряды рельефа складываются — там ничего не ставим
+    const fold = (s, v) => { for (const d of [-20, 0, 20]) if (T.frame(s + d, {}).k * v < -0.62) return true; return false; };
     const tun = type === 'tunnel', via = type === 'viaduct', deep = (s) => via && s > sec.s0 + 14 && s < sec.s1 - 14;
     // --- ограждения
     const railR = via || type === 'village' || type === 'lighthouse' ? 'stone_wall' : 'guardrail';
@@ -72,21 +76,23 @@ export class Props {
     if (via) for (let n = 0; ; n++) { const s = sec.s0 + 6 + n * 12; if (s >= Math.min(sec.s1, s0 + CHUNK)) break; if (s < s0) continue; T.frame(s, f); add('viaduct', s, 0, { ry: f.h, y: f.y - 0.12, pitch: -Math.atan(f.sl), tv: 0.05 }); }
     // --- дома: площадки уже вшиты в рельеф (см. prepare)
     if (sec.houses) for (const h of sec.houses) if (h.s >= s0 && h.s < s0 + CHUNK) { this.yard(h, add, pick, r); add(F.house[h.i % Math.max(1, F.house.length)], h.s, h.v, { ry: h.ry, y: h.y, tv: 0.14 }); }
-    if (F.house.length && !tun && !via) for (let i = 0; i < 2; i++) if (r() < 0.35) { const s = s0 + r() * CHUNK, v = -90 - r() * 130; if (slope(s, v) < 0.45) add(pick(F.house), s, v, { sink: 1.2 }); }
+    if (F.house.length && !tun && !via) for (let i = 0; i < 2; i++) if (r() < 0.35) { const s = s0 + r() * CHUNK, v = -90 - r() * 130; if (slope(s, v) < 0.45 && !fold(s, v)) add(pick(F.house), s, v, { sink: 1.2 }); }
+    if (sec.kiosk && sec.kiosk.s >= s0 && sec.kiosk.s < s0 + CHUNK) { const k = sec.kiosk, h = T.frame(k.s, f).h; add('kiosk', k.s, k.v, { ry: h + Math.PI / 2, y: k.y, tv: 0 }); for (const [a, b, w] of [[-6.2, 1.5, 0.3], [-5.4, 5, -0.2], [6, 2.4, -0.4], [2, 5.4, 0.1]]) add('umbrella_beach', k.s + a, k.v + b, { ry: h - Math.PI / 2 + w, y: k.y, tv: 0.25 }); }
     // --- море
     for (let i = 0; i < 2; i++) if (r() < 0.4) add(r() < 0.5 ? 'sailboat' : 'fishing_boat', s0 + r() * CHUNK, 110 + r() * 130, { y: 0.02, minY: -1, tv: 0.2 });
     // --- скальные бока и камни
     const p0 = T.params(s0 + 30), rock = p0.rock;
     if (F.cliff.length && !via && !tun && rock > 0.45) for (let s = s0 + 6; s < s0 + CHUNK; s += 10.5) { const g = noise2(s / 46, 61); if (g < -0.12) continue; T.frame(s, f); const sc = 0.75 + 0.3 * r(), top = T.ground(s, -21), y = Math.min(top - 11.6 * sc, T.ground(s, -9) - 1.2); add(pick(F.cliff), s, -13.2 - r() * 1.6, { ry: f.h + Math.PI + (r() - 0.5) * 0.35, sc, y, tv: 0.12 }); }
-    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (T.yard(s, v) > 0.05 || slope(s, v) > (big ? 0.55 : 0.85) || (v > 0 && big && T.ground(s, v) - T.ground(s, v + 3) > 1.6)) continue; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
+    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (T.yard(s, v) > 0.05 || fold(s, v) || slope(s, v) > (big ? 0.55 : 0.85) || (v > 0 && big && T.ground(s, v) - T.ground(s, v + 3) > 1.6)) continue; add(pick(F.rock), s, v, { sc, sink: 0.36 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
     if (tun) return out;
     // --- деревья рощами
     const N = { cliffs: 10, village: 12, viaduct: 12, pines: 46, lighthouse: 9 }[type] || 8;
     for (let i = 0; i < N * 2.2; i++) {
       const s = s0 + r() * CHUNK, left = r() < 0.66; let v = left ? -11.5 - Math.pow(r(), 1.5) * 130 : 10.6 + r() * (type === 'pines' ? 42 : 34);
       const dens = noise2(s / 34, v / 30 + 200); if (dens < (type === 'pines' ? -0.28 : 0.08)) continue; if (!left && type !== 'pines' && r() < 0.55) continue; // вид на море
-      if (slope(s, v) > 0.85 || deep(s) && Math.abs(v) < 60) continue; if (sec.houses && sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 10)) continue; if (type === 'lighthouse' && Math.hypot(s - (sec.s0 + Math.floor((sec.s1 - sec.s0) / CHUNK / 2) * CHUNK + 34), v - 37) < 13) continue;
-      const cy = type === 'village' ? 0.6 : type === 'pines' ? 0.06 : 0.25; add(r() < cy ? pick(F.cyp) : pick(F.pine), s, v, { sc: 0.72 + r() * 0.62, sink: 0.12, minY: 1.6, pitch: (r() - 0.5) * 0.09, roll: (r() - 0.5) * 0.09, tv: 0.34 });
+      if (slope(s, v) > 0.85 || fold(s, v) || deep(s) && Math.abs(v) < 60) continue; if (sec.houses && sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 10)) continue; if (type === 'lighthouse' && Math.hypot(s - (sec.s0 + Math.floor((sec.s1 - sec.s0) / CHUNK / 2) * CHUNK + 34), v - 37) < 13) continue;
+      const gy = seat(T, s, v); if (T.ground(s, v) - gy > 2.5) continue;
+      const cy = type === 'village' ? 0.6 : type === 'pines' ? 0.06 : 0.25; add(r() < cy ? pick(F.cyp) : pick(F.pine), s, v, { sc: 0.72 + r() * 0.62, y: gy - 0.15, minY: 1.6, pitch: (r() - 0.5) * 0.09, roll: (r() - 0.5) * 0.09, tv: 0.34 });
     }
     // кипарисовый ряд вдоль дороги в посёлке
     if (type === 'village' && F.cyp.length) for (let s = s0 + 5; s < s0 + CHUNK; s += 9 + r() * 5) if (noise2(s / 40, 33) > 0.1) add(pick(F.cyp), s, -10.4 - r(), { sc: 0.8 + r() * 0.35, sink: 0.1 });
@@ -102,6 +108,13 @@ export class Props {
     if (!this.bm) { const g = new THREE.CylinderGeometry(0.9, 15, 190, 64, 1, true).translate(0, -95, 0).rotateX(-Math.PI / 2), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float d; varying vec3 n,w; void main(){ d=-position.z/190.; n=position; vec4 p=modelMatrix*vec4(position,1.); w=(vec4(p.xyz-cameraPosition,0.)*modelMatrix).xyz; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying float d; varying vec3 n,w; uniform float k; void main(){ float a=abs(d); float f=abs(dot(normalize(vec3(n.xy,.074*length(n.xy))),normalize(w))); gl_FragColor=vec4(vec3(1.,.86,.6)*k*pow(1.-a,2.6)*f*f*f/(.12+a*2.4)*smoothstep(6.,70.,length(w)),1.); }' }); this.bm = new THREE.Group(); for (const r of [0, Math.PI]) { const x = new THREE.Mesh(g, m); x.rotation.y = r; x.frustumCulled = false; x.renderOrder = 7; this.bm.add(x); } this.bk = m.uniforms.k; this.scene.add(this.bm); }
     let L = null; if (k > 0.02) for (const o of this.ch.values()) if (o.lighthouse) for (const i of o.lighthouse) if (i.s > s - 60) L = i;
     this.bm.visible = !!L; if (L) { this.bm.position.set(L.m[12], L.m[13] + 20.5, L.m[14]); this.bm.rotation.y = time * 0.55; this.bk.value = k; }
+  }
+  // чайки над водой: стая кружит рядом с машиной, крылья машут в вершинном шейдере
+  gulls(k, time, s) {
+    if (!this.gl) { this.gl = []; for (const p of this.M.parts('gull', 1) || []) { const m = p.mat.clone(); m.side = THREE.DoubleSide; m.onBeforeCompile = (sh) => { attach(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float ph=float(gl_InstanceID)*1.7, w=max(abs(position.x)-.07,0.), g=smoothstep(-.3,.5,sin(uTime*.6+ph)); transformed.y+=w*(sin(uTime*8.5+ph)*.75*g+.12); }'); }; const im = new THREE.InstancedMesh(p.geo, m, 14); im.frustumCulled = false; this.scene.add(im); this.gl.push(im); } }
+    const T = (this.gt ||= new THREE.Object3D()); T.rotation.order = 'YXZ';
+    const n = Math.floor((s - 10) / 170), C = [n, n + 1].map((j) => { const q = j * 170 + 60, tn = this.track.inTunnel(q), p = this.track.pos(q, 26 + 14 * noise2(j * 1.7, 8.8), {}); p.y = tn ? -500 : this.track.roadY(q); return p; });
+    for (const im of this.gl) { im.visible = k > 0.05; if (!im.visible) continue; for (let i = 0; i < im.count; i++) { const R = 15 + (i * 7.3) % 17, w = (i % 2 ? 1 : -1) * (0.32 + (i % 3) * 0.05), a = time * w + i * 2.1, c = C[i % 2]; T.position.set(c.x + Math.cos(a) * R, c.y + 7 + (i * 3.1) % 9 + Math.sin(a * 1.7 + i) * 1.6, c.z + Math.sin(a) * R); T.rotation.set(0, Math.atan2(-Math.sin(a) * w, Math.cos(a) * w), w > 0 ? -0.35 : 0.35); T.updateMatrix(); im.setMatrixAt(i, T.matrix); } im.instanceMatrix.needsUpdate = true; }
   }
   yard(h, add, pick, r) {
     const F = this.f, sg = Math.sign(h.v), sz = this.M.size(F.house[h.i % F.house.length]), hs = sz[0] / 2, hv = sz[2] / 2, near = Math.abs(h.v) < 26, front = h.v - sg * (hv + 2.1), f = this.track.frame(h.s, {});
@@ -119,7 +132,8 @@ export class Props {
     if (sec.type === 'village' && this.f.house.length) {
       sec.houses = []; let k = (r() * 9) | 0;
       const cs = sec.s0 + CHUNK * 2 + 40; T.addPad(sec, cs, -25, 4.4, 8, 5);
-      const put = (s, v, yaw) => { if (Math.hypot(s - cs, v + 25) < 17 || sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 13)) return; const sz = this.M.size(this.f.house[k % this.f.house.length]), y = T.addPad(sec, s, v, sz[0] / 2 + 0.6, sz[2] / 2 + 0.6, 4.5, 0); sec.houses.push({ s, v, y, i: k++, ry: T.frame(s, f).h + yaw }); };
+      const ks = sec.s0 + CHUNK * 3 + 24; if (this.types.kiosk) sec.kiosk = { s: ks, v: 14.5, y: T.addPad(sec, ks, 15.5, 8.5, 6, 5, 0) };
+      const put = (s, v, yaw) => { if (Math.hypot(s - cs, v + 25) < 17 || (sec.kiosk && Math.hypot(s - ks, v - 15) < 19) || sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 13)) return; const sz = this.M.size(this.f.house[k % this.f.house.length]), y = T.addPad(sec, s, v, sz[0] / 2 + 0.6, sz[2] / 2 + 0.6, 4.5, 0); sec.houses.push({ s, v, y, i: k++, ry: T.frame(s, f).h + yaw }); };
       for (let s = sec.s0 + 22; s < sec.s1 - 18; s += 13.2 + r() * 4) {
         if (r() < 0.9) put(s, -16.5 - r() * 3.5, -Math.PI / 2); if (r() < 0.8) put(s + 6, -32 - r() * 8, -Math.PI / 2 + (r() - 0.5) * 0.4); if (r() < 0.6) put(s + 2, -50 - r() * 14, -Math.PI / 2 + (r() - 0.5) * 0.7); if (r() < 0.35) put(s + 9, -74 - r() * 22, -Math.PI / 2 + (r() - 0.5) * 0.9);
         if (r() < 0.5) put(s + 3, 18.5 + r() * 5, Math.PI / 2); if (r() < 0.5) put(s + 8, 37 + r() * 10, Math.PI / 2 + (r() - 0.5) * 0.5); }

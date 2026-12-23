@@ -45,4 +45,4 @@ export class UI {
 <div class="low"><button class="go" data-a="again">${t.again}</button><div class="row"><button class="lnk" data-a="share">${t.share}</button><button class="lnk" data-a="menu">${t.menu}</button></div></div></div>`;
   }
 }
-export const CAR = { car_coupe: { ru: 'Купе', en: 'Coupe' }, car_roadster: { ru: 'Родстер', en: 'Roadster' }, car_hatch: { ru: 'Хэтчбек', en: 'Hatch' } };
+export const CAR = { car_coupe: { ru: 'Купе', en: 'Coupe' }, car_roadster: { ru: 'Родстер', en: 'Roadster' }, car_rally: { ru: 'Ралли', en: 'Rally' }, car_hatch: { ru: 'Хэтчбек', en: 'Hatch' } };

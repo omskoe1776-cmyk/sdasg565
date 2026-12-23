@@ -143,12 +143,12 @@ export class Track {
       const g = Math.max(smooth(15.5, 11.5, a), up);
       y = lerp(y, Math.max(cov, y), g);
     }
-    const pads = p.sec.pads;
-    if (pads) for (let i = 0; i < pads.length; i++) {
+    const pads = p.sec.pads, y0 = y, pk = smooth(EDGE + 0.4, EDGE + 3.2, a); // площадки домов не заходят на полотно
+    if (pads && pk > 0) for (let i = 0; i < pads.length; i++) {
       const q = pads[i], ds = Math.max(0, Math.abs(s - q.s) - q.hs), dv = Math.max(0, Math.abs(v - q.v) - q.hv);
       const d = Math.hypot(ds, dv); if (d < q.f) y = lerp(q.y, y, smooth(0, q.f, d));
     }
-    return y;
+    return lerp(y0, y, pk);
   }
   yard(s, v) { const P = this.sectionAt(s).pads; let k = 0; if (P) for (const q of P) { const d = Math.hypot(Math.max(0, Math.abs(s - q.s) - q.hs), Math.max(0, Math.abs(v - q.v) - q.hv)); if (d < 5) k = Math.max(k, 1 - smooth(1.2, 5, d)); } return k; }
   addPad(sec, s, v, hs, hv, f = 5, dy = 0) {
