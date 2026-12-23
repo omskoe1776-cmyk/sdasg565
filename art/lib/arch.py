@@ -50,7 +50,8 @@ class Arch:
         for p in o.data.polygons: p.material_index = 0
         if uv: boxuv(o, S[m])
         if M is not None: o.data.transform(M)
-        tint(o, col); s.B.add(o)
+        if col is not None: tint(o, col)
+        s.B.add(o)
     def box(s, size, loc, m='misc', col=WHITE, bev=.012, M=None, rot=(0, 0, 0), taper=None, seg=1):
         s.add(rbox('b', size, loc, None, bev if s.lv and min(size) > .052 else 0, seg, rot, taper), m, col, M)
     def weather(s, col, z0=0., eave=None):
@@ -235,6 +236,50 @@ class Arch:
             for zz in (.8, z * .5, z - .4): s.add(lathe('cl', [(.05, -.02), (.056, -.02), (.056, .02), (.05, .02)], 8, None, 'Z', (x, y, zz)), 'misc', IRON)
     def plinth(s, x0, x1, y0, y1, h=.35, e=.06, z0=-1.6):
         s.box((x1 - x0 + 2 * e, y1 - y0 + 2 * e, h - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (h + z0) / 2), 'stone', STONE, .03)
+    def tower(s, rz, z0, z1, m='stucco', col=(1, 1, 1), seg=28, step=.9, c=(0, 0), caps=False):
+        """Круглая башня: rz(z) -> радиус; UV по окружности."""
+        seg = seg if s.lv else max(10, seg // 2); nz = max(1, round((z1 - z0) / (step if s.lv else step * 3))); zs = [z0 + (z1 - z0) * j / nz for j in range(nz + 1)]; k = max(1, round(2 * math.pi * rz((z0 + z1) / 2) / S[m][0])); vs = []; fs = []; uv = []
+        for j, z in enumerate(zs):
+            for i in range(seg + 1): a = 2 * math.pi * i / seg; vs.append((c[0] + rz(z) * math.cos(a), c[1] + rz(z) * math.sin(a), z)); uv.append((k * i / seg, z / S[m][1]))
+        for j in range(nz):
+            for i in range(seg): q = j * (seg + 1) + i; fs.append((q, q + 1, q + seg + 2, q + seg + 1))
+        o = mesh_obj('tw', vs, fs); l = o.data.uv_layers.new(name='UVMap'); [setattr(l.data[i], 'uv', uv[x.vertex_index]) for i, x in enumerate(o.data.loops)]
+        N = [v.normal.copy() for v in o.data.vertices]
+        for j in range(nz + 1): a, b = j * (seg + 1), j * (seg + 1) + seg; n = (N[a] + N[b]).normalized(); N[a] = N[b] = n
+        o.data.normals_split_custom_set_from_vertices(N); s.add(o, m, col, None, uv=False)
+    def ring(s, inner, outer, y0, y1, m='stucco', col=(1, 1, 1), M=None, back=True, soffit=None, outer_face=True, cut=0):
+        """Стенка между двумя контурами (x,z) одинаковой длины: лицо y0, изнанка y1, свод, верх."""
+        n = len(inner); sm = soffit or m
+        def strip(a, b, fl):
+            vs = [*a, *b]; k = len(a); f = [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)]; o = mesh_obj('rg', vs, f if not fl else [q[::-1] for q in f], smooth=False); return o
+        I0, O0, I1, O1 = [(x, y0, z) for x, z in inner], [(x, y0, z) for x, z in outer], [(x, y1, z) for x, z in inner], [(x, y1, z) for x, z in outer]
+        def cutg(o):
+            if cut:
+                bm = bmesh.new(); bm.from_mesh(o.data)
+                for ax in (0, 2):
+                    q = [v.co[ax] for v in bm.verts]; a_, b_ = min(q), max(q)
+                    for i in range(1, int((b_ - a_) / cut) + 1): no = [0, 0, 0]; no[ax] = 1; bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=[(a_ + i * cut) * k for k in no], plane_no=no, dist=1e-3)
+                bm.to_mesh(o.data); bm.free()
+            return o
+        a = strip(I0, O0, False); fl = a.data.polygons[n // 2].normal.y > 0; bpy.data.objects.remove(a)
+        s.add(cutg(strip(I0, O0, fl)), m, col, M)
+        if back: s.add(cutg(strip(I1, O1, not fl)), m, col, M)
+        so = strip(I0, I1, not fl); s.arcuv(so, inner, S[sm]); so.data.polygons.foreach_set('use_smooth', [True] * len(so.data.polygons)); sharp_angle(so, 40); s.add(so, sm, col, M, uv=False)
+        if outer_face: s.add(strip(O0, O1, fl), m, col, M)
+    def voussoirs(s, pts, w, y0, y1, M=None, col=STONE, key=None, m='stone'):
+        """Клинья вдоль контура pts [(x,z)] толщиной w наружу; каждый камень отдельный."""
+        P = [V((x, 0, z)) for x, z in pts]; n = len(P) - 1; cz = min(p.z for p in P)
+        def nr(i): t = P[min(n, i + 1)] - P[max(0, i - 1)]; q = V((t.z, 0, -t.x)).normalized(); c = P[i] - V((0, 0, cz - 1)); return q if q.dot(c) > 0 else -q
+        for i in range(n):
+            k = i == n // 2 and key; ww = w * (key or 1) if k else w * s.r.uniform(.94, 1.08); e = s.r.uniform(-.015, .02) + (.07 if k else 0); g = (P[i + 1] - P[i]).normalized() * .008; a, b = P[i] + g, P[i + 1] - g; c, d = P[i + 1] + nr(i + 1) * ww - g, P[i] + nr(i) * ww + g; r = s.r.uniform(.82, 1.12)
+            o = mesh_obj('vs', [q + V((0, y, 0)) for y in (y0 - e, y1) for q in (a, b, c, d)], [(0, 1, 2, 3), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], smooth=False); recalc(o)
+            if s.lv and m == 'stone': bevel(o, .018, 1, 30, False); apply_all(o)
+            s.add(o, m, tuple(q * r for q in col), M)
+    def arcuv(s, o, pts, sc):
+        L = [0]; 
+        for a, b in zip(pts, pts[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        n = len(pts); l = o.data.uv_layers.new(name='UVMap')
+        for i, x in enumerate(o.data.loops): l.data[i].uv = (o.data.vertices[x.vertex_index].co.y / sc[0], L[x.vertex_index % n] / sc[1])
     # ------------------------------------------------------------ зелень
     def vine(s, pts, size=.5, n=3, out=(0, -1, .3), cells=(0, 1)):
         c = s.cards(); n = n if s.lv else max(1, n // 3); size = size if s.lv else size * 1.6; o_ = V(out).normalized()
