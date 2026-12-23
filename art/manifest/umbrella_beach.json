@@ -1,0 +1,14 @@
+{
+ "file": "umbrella_beach.glb",
+ "tris": 3302,
+ "size": [
+  2.732,
+  2.67,
+  2.579
+ ],
+ "kind": "prop",
+ "notes": "Пляжный зонт с лежаком и полотенцем.",
+ "lod1": "umbrella_beach_lod1.glb",
+ "lod1_tris": 1750,
+ "kb": 59
+}

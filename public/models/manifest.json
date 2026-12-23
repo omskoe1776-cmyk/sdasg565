@@ -1,0 +1,549 @@
+{
+ "agave": {
+  "file": "agave.glb",
+  "tris": 3192,
+  "size": [
+   2.183,
+   0.988,
+   2.198
+  ],
+  "kind": "plant",
+  "notes": "Агава 1.9 м в диаметре.",
+  "lod1": "agave_lod1.glb",
+  "lod1_tris": 640,
+  "kb": 54
+ },
+ "bush_a": {
+  "file": "bush_a.glb",
+  "tris": 448,
+  "size": [
+   2.615,
+   1.461,
+   2.213
+  ],
+  "kind": "plant",
+  "notes": "Куст мастикового дерева.",
+  "lod1": "bush_a_lod1.glb",
+  "lod1_tris": 168,
+  "kb": 67
+ },
+ "bush_b": {
+  "file": "bush_b.glb",
+  "tris": 424,
+  "size": [
+   2.647,
+   1.88,
+   2.42
+  ],
+  "kind": "plant",
+  "notes": "Цветущий олеандр.",
+  "lod1": "bush_b_lod1.glb",
+  "lod1_tris": 168,
+  "kb": 81
+ },
+ "car_coupe": {
+  "file": "car_coupe.glb",
+  "tris": 61183,
+  "size": [
+   1.986,
+   1.376,
+   4.196
+  ],
+  "kind": "car",
+  "notes": "Герой: заднеприводное купе 80-х. База 2.54 м, радиус колеса 0.308 м.",
+  "lod1": "car_coupe_lod1.glb",
+  "lod1_tris": 14730,
+  "kb": 891
+ },
+ "car_rally": {
+  "file": "car_rally.glb",
+  "tris": 66185,
+  "size": [
+   1.882,
+   1.832,
+   3.79
+  ],
+  "kind": "car",
+  "notes": "Раллийный хэтч: широкие арки, люстра, номер 27.",
+  "lod1": "car_rally_lod1.glb",
+  "lod1_tris": 15821,
+  "kb": 831
+ },
+ "car_roadster": {
+  "file": "car_roadster.glb",
+  "tris": 47603,
+  "size": [
+   1.592,
+   1.068,
+   3.687
+  ],
+  "kind": "car",
+  "notes": "Открытый родстер 60-х: спицованные колёса, хром, кожа.",
+  "lod1": "car_roadster_lod1.glb",
+  "lod1_tris": 11243,
+  "kb": 591
+ },
+ "chapel": {
+  "file": "chapel.glb",
+  "tris": 9375,
+  "size": [
+   7.2,
+   13.025,
+   13.998
+  ],
+  "kind": "building",
+  "notes": "Белая часовня с колокольней-звонницей, синяя кайма, арочная дверь, розетка. Фасад к +Z. Витражи светятся.",
+  "lod1": "chapel_lod1.glb",
+  "lod1_tris": 2801,
+  "kb": 353
+ },
+ "cliff_a": {
+  "file": "cliff_a.glb",
+  "tris": 7000,
+  "size": [
+   7.958,
+   12.628,
+   12.058
+  ],
+  "kind": "cliff",
+  "notes": "Секция скалы. Стена смотрит в +X, стыкуется по Z с шагом step_z. Для левой/правой стороны дороги поворачивать на 180° вокруг Y.",
+  "lod1": "cliff_a_lod1.glb",
+  "lod1_tris": 1750,
+  "step_z": 12,
+  "kb": 542
+ },
+ "cliff_b": {
+  "file": "cliff_b.glb",
+  "tris": 6999,
+  "size": [
+   7.732,
+   12.697,
+   12.06
+  ],
+  "kind": "cliff",
+  "notes": "Секция скалы. Стена смотрит в +X, стыкуется по Z с шагом step_z. Для левой/правой стороны дороги поворачивать на 180° вокруг Y.",
+  "lod1": "cliff_b_lod1.glb",
+  "lod1_tris": 1748,
+  "step_z": 12,
+  "kb": 525
+ },
+ "cypress": {
+  "file": "cypress.glb",
+  "tris": 1498,
+  "size": [
+   2.716,
+   8.818,
+   3.234
+  ],
+  "kind": "tree",
+  "notes": "Кипарис, плотное пламя.",
+  "lod1": "cypress_lod1.glb",
+  "lod1_tris": 613,
+  "trunk_radius": 0.2,
+  "kb": 381
+ },
+ "fishing_boat": {
+  "file": "fishing_boat.glb",
+  "tris": 6434,
+  "size": [
+   2.969,
+   4.921,
+   7.766
+  ],
+  "kind": "boat",
+  "notes": "Деревянный рыбацкий баркас 7.5 м: высокий нос, рубка, сети, буи, ящики. Ноль — ватерлиния, нос к +Z.",
+  "lod1": "fishing_boat_lod1.glb",
+  "lod1_tris": 2385,
+  "kb": 113
+ },
+ "grass_clump": {
+  "file": "grass_clump.glb",
+  "tris": 880,
+  "size": [
+   1.095,
+   0.503,
+   1.086
+  ],
+  "kind": "plant",
+  "notes": "Пучок сухой травы, цвет целиком в COLOR_0.",
+  "lod1": "grass_clump_lod1.glb",
+  "lod1_tris": 120,
+  "kb": 13
+ },
+ "guardrail": {
+  "file": "guardrail.glb",
+  "tris": 824,
+  "size": [
+   0.305,
+   1.105,
+   4.0
+  ],
+  "kind": "barrier",
+  "notes": "Секция 4 м, стыкуется по Z с шагом step_z. Лицо к дороге = +X.",
+  "lod1": "guardrail_lod1.glb",
+  "lod1_tris": 205,
+  "step_z": 4,
+  "kb": 43
+ },
+ "gull": {
+  "file": "gull.glb",
+  "tris": 816,
+  "size": [
+   1.543,
+   0.183,
+   0.75
+  ],
+  "kind": "bird",
+  "notes": "Чайка в полёте, размах 1.35 м. Узлы body, wing_L, wing_R: махать поворотом крыльев вокруг оси Z (вперёд).",
+  "lod1": "gull_lod1.glb",
+  "lod1_tris": 372,
+  "kb": 17
+ },
+ "house_a": {
+  "file": "house_a.glb",
+  "tris": 14418,
+  "size": [
+   11.797,
+   9.865,
+   7.789
+  ],
+  "kind": "building",
+  "notes": "Двухэтажный белёный дом: охристые углы, зелёные ставни, балкон, пристройка. Фасад к +Z. Окна window_lit светятся (emissive), их можно усиливать к закату. Фундамент уходит под землю на 1.6 м.",
+  "lod1": "house_a_lod1.glb",
+  "lod1_tris": 3922,
+  "kb": 458
+ },
+ "house_b": {
+  "file": "house_b.glb",
+  "tris": 14024,
+  "size": [
+   10.684,
+   9.715,
+   9.718
+  ],
+  "kind": "building",
+  "notes": "Терракотовый дом-терраса: башенка под черепицей, плоская кровля с парапетом, пергола, лестница снаружи. Фасад к +Z. Окна window_lit светятся (emissive), их можно усиливать к закату. Фундамент уходит под землю на 1.6 м.",
+  "lod1": "house_b_lod1.glb",
+  "lod1_tris": 4452,
+  "kb": 453
+ },
+ "house_c": {
+  "file": "house_c.glb",
+  "tris": 16778,
+  "size": [
+   6.381,
+   13.6,
+   8.964
+  ],
+  "kind": "building",
+  "notes": "Узкий трёхэтажный дом рыбацкого посёлка: лавка с маркизой, балконы, фронтон к улице. Фасад к +Z. Окна window_lit светятся (emissive), их можно усиливать к закату. Фундамент уходит под землю на 1.6 м.",
+  "lod1": "house_c_lod1.glb",
+  "lod1_tris": 4500,
+  "kb": 480
+ },
+ "kiosk": {
+  "file": "kiosk.glb",
+  "tris": 8746,
+  "size": [
+   4.342,
+   3.371,
+   3.775
+  ],
+  "kind": "building",
+  "notes": "Пляжный киоск из досок: прилавок, лимонад, фрукты, гирлянда, стулья. Окно выдачи смотрит в +Z.",
+  "lod1": "kiosk_lod1.glb",
+  "lod1_tris": 3678,
+  "kb": 153
+ },
+ "lamp_post": {
+  "file": "lamp_post.glb",
+  "tris": 2074,
+  "size": [
+   0.56,
+   5.81,
+   1.921
+  ],
+  "kind": "pole",
+  "notes": "Чугунный фонарь 5.3 м: литая тумба, кронштейн-завиток, подвесной фонарь. Рука смотрит в +Z.",
+  "lod1": "lamp_post_lod1.glb",
+  "lod1_tris": 710,
+  "light": [
+   0,
+   4.35,
+   1.42
+  ],
+  "kb": 63
+ },
+ "lighthouse": {
+  "file": "lighthouse.glb",
+  "tris": 13925,
+  "size": [
+   13.504,
+   27.15,
+   12.707
+  ],
+  "kind": "building",
+  "notes": "Маяк 24 м с домиком смотрителя: белая башня, выцветшая красная полоса, галерея, линза. Дверь к +Z. Линза lamp_glow светится; луч добавляет код. Высота линзы 20.5 м. Основание уходит на 2.2 м под землю.",
+  "lod1": "lighthouse_lod1.glb",
+  "lod1_tris": 4317,
+  "kb": 436
+ },
+ "pine_umbrella_a": {
+  "file": "pine_umbrella_a.glb",
+  "tris": 3368,
+  "size": [
+   11.583,
+   11.222,
+   11.131
+  ],
+  "kind": "tree",
+  "notes": "Зонтичная сосна. foliage* качать ветром.",
+  "lod1": "pine_umbrella_a_lod1.glb",
+  "lod1_tris": 1037,
+  "trunk_radius": 0.41,
+  "kb": 423
+ },
+ "pine_umbrella_b": {
+  "file": "pine_umbrella_b.glb",
+  "tris": 3284,
+  "size": [
+   9.508,
+   9.091,
+   9.428
+  ],
+  "kind": "tree",
+  "notes": "Зонтичная сосна. foliage* качать ветром.",
+  "lod1": "pine_umbrella_b_lod1.glb",
+  "lod1_tris": 1037,
+  "trunk_radius": 0.31,
+  "kb": 420
+ },
+ "power_pole": {
+  "file": "power_pole.glb",
+  "tris": 2593,
+  "size": [
+   2.3,
+   10.691,
+   1.017
+  ],
+  "kind": "pole",
+  "notes": "Деревянный столб линии электропередачи 9.4 м с траверсами и изоляторами. Провода идут вдоль Z.",
+  "lod1": "power_pole_lod1.glb",
+  "lod1_tris": 1131,
+  "wires": [
+   [
+    -1.0,
+    9.04,
+    0.15
+   ],
+   [
+    -0.62,
+    9.04,
+    0.15
+   ],
+   [
+    0.62,
+    9.04,
+    0.15
+   ],
+   [
+    1.0,
+    9.04,
+    0.15
+   ],
+   [
+    -0.62,
+    8.24,
+    0.15
+   ],
+   [
+    0.62,
+    8.24,
+    0.15
+   ]
+  ],
+  "kb": 39
+ },
+ "rock_a": {
+  "file": "rock_a.glb",
+  "tris": 1500,
+  "size": [
+   2.338,
+   1.314,
+   1.656
+  ],
+  "kind": "rock",
+  "notes": "Известняк, низ утоплен в землю.",
+  "lod1": "rock_a_lod1.glb",
+  "lod1_tris": 374,
+  "kb": 110
+ },
+ "rock_b": {
+  "file": "rock_b.glb",
+  "tris": 1300,
+  "size": [
+   1.355,
+   1.741,
+   1.838
+  ],
+  "kind": "rock",
+  "notes": "Известняк, низ утоплен в землю.",
+  "lod1": "rock_b_lod1.glb",
+  "lod1_tris": 324,
+  "kb": 108
+ },
+ "rock_c": {
+  "file": "rock_c.glb",
+  "tris": 1700,
+  "size": [
+   3.478,
+   1.201,
+   2.086
+  ],
+  "kind": "rock",
+  "notes": "Известняк, низ утоплен в землю.",
+  "lod1": "rock_c_lod1.glb",
+  "lod1_tris": 424,
+  "kb": 122
+ },
+ "sailboat": {
+  "file": "sailboat.glb",
+  "tris": 3688,
+  "size": [
+   2.977,
+   11.654,
+   9.875
+  ],
+  "kind": "boat",
+  "notes": "Парусный шлюп 9 м под гротом и стакселем. Ноль — ватерлиния, нос к +Z.",
+  "lod1": "sailboat_lod1.glb",
+  "lod1_tris": 1786,
+  "kb": 72
+ },
+ "sign_chevron": {
+  "file": "sign_chevron.glb",
+  "tris": 320,
+  "size": [
+   0.78,
+   2.26,
+   0.26
+  ],
+  "kind": "sign",
+  "notes": "Лицо в +Z, стрелка указывает влево по экрану (в -X); для другой стороны — зеркалить по X.",
+  "kb": 30
+ },
+ "stone_wall": {
+  "file": "stone_wall.glb",
+  "tris": 1664,
+  "size": [
+   0.578,
+   1.025,
+   4.0
+  ],
+  "kind": "barrier",
+  "notes": "Секция 4 м, стыкуется по Z с шагом step_z.",
+  "lod1": "stone_wall_lod1.glb",
+  "lod1_tris": 198,
+  "step_z": 4,
+  "kb": 151
+ },
+ "traffic_bus": {
+  "file": "traffic_bus.glb",
+  "tris": 37551,
+  "size": [
+   2.837,
+   3.15,
+   9.388
+  ],
+  "kind": "car",
+  "notes": "Трафик: рейсовый автобус 60-х.",
+  "lod1": "traffic_bus_lod1.glb",
+  "lod1_tris": 9080,
+  "kb": 511
+ },
+ "traffic_hatch": {
+  "file": "traffic_hatch.glb",
+  "tris": 33069,
+  "size": [
+   1.776,
+   1.564,
+   3.493
+  ],
+  "kind": "car",
+  "notes": "Трафик: малолитражка с багажником. Перекрашивать paint.",
+  "lod1": "traffic_hatch_lod1.glb",
+  "lod1_tris": 7924,
+  "kb": 495
+ },
+ "traffic_trike": {
+  "file": "traffic_trike.glb",
+  "tris": 25910,
+  "size": [
+   1.576,
+   1.656,
+   2.865
+  ],
+  "kind": "car",
+  "notes": "Трафик: трёхколёсный грузовичок с фруктами. Переднее колесо wheel_F.",
+  "lod1": "traffic_trike_lod1.glb",
+  "lod1_tris": 6001,
+  "kb": 520
+ },
+ "traffic_van": {
+  "file": "traffic_van.glb",
+  "tris": 25740,
+  "size": [
+   2.188,
+   2.067,
+   4.357
+  ],
+  "kind": "car",
+  "notes": "Трафик: фургон с доской на крыше. paint низ, paint2 верх.",
+  "lod1": "traffic_van_lod1.glb",
+  "lod1_tris": 6237,
+  "kb": 412
+ },
+ "tunnel_portal": {
+  "file": "tunnel_portal.glb",
+  "tris": 6328,
+  "size": [
+   34.32,
+   13.0,
+   2.654
+  ],
+  "kind": "building",
+  "notes": "Каменный портал тоннеля: веер клиньев, пилястры, карниз, крылья, дата. Проём 15.7×6.8 м, лицо к +Z.",
+  "lod1": "tunnel_portal_lod1.glb",
+  "lod1_tris": 1912,
+  "kb": 291
+ },
+ "umbrella_beach": {
+  "file": "umbrella_beach.glb",
+  "tris": 3302,
+  "size": [
+   2.732,
+   2.67,
+   2.579
+  ],
+  "kind": "prop",
+  "notes": "Пляжный зонт с лежаком и полотенцем.",
+  "lod1": "umbrella_beach_lod1.glb",
+  "lod1_tris": 1750,
+  "kb": 59
+ },
+ "viaduct": {
+  "file": "viaduct.glb",
+  "tris": 3364,
+  "size": [
+   17.54,
+   36.0,
+   12.0
+  ],
+  "kind": "building",
+  "notes": "Секция каменного виадука 12 м: арка 9.4 м, опоры до −36 м, карниз на модульонах. Верх полотна y=0, стыкуется по Z.",
+  "lod1": "viaduct_lod1.glb",
+  "lod1_tris": 696,
+  "step_z": 12,
+  "kb": 169
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "file": "traffic_van.glb",
+ "tris": 25740,
+ "size": [
+  2.188,
+  2.067,
+  4.357
+ ],
+ "kind": "car",
+ "notes": "Трафик: фургон с доской на крыше. paint низ, paint2 верх.",
+ "lod1": "traffic_van_lod1.glb",
+ "lod1_tris": 6237,
+ "kb": 412
+}
