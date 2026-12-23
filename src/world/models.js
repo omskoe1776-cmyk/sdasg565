@@ -46,6 +46,7 @@ export function propMaterial(src, far, height, imp) {
 #endif`);
     if (imp) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tNrm; varying vec3 vRR;').replace('#include <normal_fragment_maps>', '{ vec3 q=texture(tNrm,vMapUv).xyz*2.-1.; q.y*=.6; q.z=abs(q.z)+.55; normal=normalize((viewMatrix*vec4(vRR*q.x+vec3(0.,q.y,0.)+vec3(-vRR.z,0.,vRR.x)*q.z,0.)).xyz); }');
     if (fol && m.map) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '{ vec2 tx=vMapUv*vec2(textureSize(map,0)); float ml=.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))+1e-6); diffuseColor.a*=1.+clamp(ml,0.,6.)*.28; }\n#include <alphatest_fragment>');
+    if (fol && !imp) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vViewPosition),.65*uNight));');
     if (fol) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunC;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
  { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.82,1.08,.42)*uSunC*(${imp ? '.012+.05*tr' : '.03+.12*tr'})*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
   };

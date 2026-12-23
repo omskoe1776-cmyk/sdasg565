@@ -6,6 +6,7 @@ import { propMaterial } from './models.js';
 import { bake } from './impostor.js';
 const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [55, 900, 2], rail: [24, 330, 2], sign: [90, 420, 1], build: [36, 950, 2], pole: [90, 700, 2] };
 const kindOf = (k) => /grass/.test(k) ? 'grass' : /bush/.test(k) ? 'bush' : /agave/.test(k) ? 'agave' : /pine|cypress/.test(k) ? 'tree' : /^rock/.test(k) ? 'rock' : /cliff/.test(k) ? 'cliff' : /guard|wall/.test(k) ? 'rail' : /sign/.test(k) ? 'sign' : /pole|lamp/.test(k) ? 'pole' : 'build';
+const SPAN = 42;
 export class Props {
   constructor(scene, track, models, q, r) {
     this.scene = scene; this.track = track; this.M = models; this.q = q; this.ch = new Map(); this.types = {}; this.lastS = -1e9; this.lamps = [];
@@ -20,9 +21,22 @@ export class Props {
     const n = (re) => models.names(re);
     this.f = { pine: n(/^pine/), cyp: n(/^cypress/), bush: n(/^bush/), grass: n(/^grass/), agave: n(/^agave/), rock: n(/^rock/), cliff: n(/^cliff/), house: n(/^house/) };
   }
-  setTrack(t) { this.track = t; this.ch.clear(); this.lamps = []; this.lastS = -1e9; }
-  removeChunk(i) { this.ch.delete(i); this.lamps = this.lamps.filter((l) => l.ci !== i); }
-  addChunk(i) { this.ch.set(i, this.place(i)); this.dirty = true; }
+  setTrack(t) { for (const i of [...(this.wires?.keys() || [])]) this.unwire(i); this.track = t; this.ch.clear(); this.lamps = []; this.lastS = -1e9; }
+  removeChunk(i) { this.unwire(i); this.ch.delete(i); this.lamps = this.lamps.filter((l) => l.ci !== i); }
+  addChunk(i) { this.ch.set(i, this.place(i)); this.dirty = true; this.wire(i); }
+  // столбы ЛЭП с шагом SPAN по всей дороге, кроме мест, где им негде стоять
+  pole(n) {
+    const T = this.track, s = n * SPAN, t = T.sectionAt(s).type; if (s < 0 || !this.types.power_pole || t === 'cliffs' || t === 'viaduct' || t === 'tunnel') return null;
+    const v = t === 'village' ? -9.35 : -14 - 4 * noise2(s / 90, 2.2), p = T.pos(s, v, {}); return { s, v, x: p.x, z: p.z, h: T.frame(s, {}).h, y: T.ground(s, v, p.x, p.z) - 0.3 };
+  }
+  // провисающие провода между соседними столбами
+  wire(ci) {
+    const P = [], W = this.M.man.power_pole?.wires; if (!W) return;
+    for (let n = Math.ceil(ci * CHUNK / SPAN); n * SPAN < (ci + 1) * CHUNK; n++) { const a = this.pole(n), b = a && this.pole(n + 1); if (!b) continue;
+      for (const [x, y, z] of W) { const at = (p) => [p.x + Math.cos(p.h) * x + Math.sin(p.h) * z, p.y + y, p.z - Math.sin(p.h) * x + Math.cos(p.h) * z], A = at(a), B = at(b); let l = A; for (let i = 1; i <= 12; i++) { const t = i / 12, q = [0, 1, 2].map((j) => A[j] + (B[j] - A[j]) * t); q[1] -= 4 * t * (1 - t) * (0.75 + x * 0.06); P.push(...l, ...q); l = q; } } }
+    if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, (this.wm ||= new THREE.LineBasicMaterial({ color: 0x0b0a09 }))); this.scene.add(m); (this.wires ||= new Map()).set(ci, m);
+  }
+  unwire(i) { const m = this.wires?.get(i); if (m) { this.scene.remove(m); m.geometry.dispose(); this.wires.delete(i); } }
   place(ci) {
     const T = this.track, r = rng(T.seed * 7717 + ci * 104729), out = {}, s0 = ci * CHUNK, sec = T.sectionAt(s0 + 1), type = sec.type, q = {}, f = {}, F = this.f, last = s0 + CHUNK >= sec.s1, local = (s0 - sec.s0) / CHUNK;
     if (s0 < -70) return out;
@@ -48,11 +62,11 @@ export class Props {
       if (Math.abs(f.k) > 0.0085 && !tun && Math.round(s / 4) % 3 === 0) { const v = Math.sign(f.k) * 8.5; add('sign_chevron', s, v, { ry: f.h + Math.PI + Math.sign(f.k) * -0.25, y: Math.max(T.ground(s, v), y(v)) - 0.05, tv: 0.05, flip: f.k > 0 }); }
     }
     // --- столбы и фонари
-    if (type === 'village' && !tun) for (let s = s0 + 16; s < s0 + CHUNK; s += 32) { T.frame(s, f); add('lamp_post', s, 8.1, { ry: f.h - Math.PI / 2, tv: 0.05 }); this.lampAt(ci, s); }
-    if (type !== 'viaduct' && !tun) for (let s = s0 + 20; s < s0 + CHUNK; s += 40) { T.frame(s, f); const v = -15 - 5 * noise2(s / 90, 2.2); if (type !== 'cliffs') add('power_pole', s, v, { ry: f.h, sink: 0.3, tv: 0.1 }); }
+    if (type === 'village' && !tun) for (let s = s0 + 16; s < s0 + CHUNK; s += 32) { T.frame(s, f); add('lamp_post', s, 8.15, { ry: f.h + Math.PI / 2, tv: 0.05 }); this.lampAt(ci, s); }
+    for (let n = Math.ceil(s0 / SPAN); n * SPAN < s0 + CHUNK; n++) { const p = this.pole(n); if (p) add('power_pole', p.s, p.v, { ry: p.h, y: p.y, tv: 0.1 }); }
     // --- уникальные объекты
     if (type === 'lighthouse' && local === Math.floor((sec.s1 - sec.s0) / CHUNK / 2)) add('lighthouse', s0 + 34, 37, { ry: 1.9, tv: 0, sink: 0.3 });
-    if (type === 'village' && local === 2) add('chapel', s0 + 40, -27, { ry: T.frame(s0 + 40, f).h - Math.PI / 2, tv: 0, sink: 0.35 });
+    if (type === 'village' && local === 2) add('chapel', s0 + 40, -25, { ry: T.frame(s0 + 40, f).h - Math.PI / 2, tv: 0, sink: 0.1 });
     if (tun && local === 0) { T.frame(sec.s0 + 0.2, f); add('tunnel_portal', sec.s0 + 0.2, 0, { ry: f.h + Math.PI, y: f.y - 0.05, tv: 0 }); }
     if (tun && last) { T.frame(sec.s1 - 0.2, f); add('tunnel_portal', sec.s1 - 0.2, 0, { ry: f.h, y: f.y - 0.05, tv: 0 }); }
     if (via) for (let n = 0; ; n++) { const s = sec.s0 + 6 + n * 12; if (s >= Math.min(sec.s1, s0 + CHUNK)) break; if (s < s0) continue; T.frame(s, f); add('viaduct', s, 0, { ry: f.h, y: f.y - 0.12, pitch: -Math.atan(f.sl), tv: 0.05 }); }
@@ -64,7 +78,7 @@ export class Props {
     // --- скальные бока и камни
     const p0 = T.params(s0 + 30), rock = p0.rock;
     if (F.cliff.length && !via && !tun && rock > 0.45) for (let s = s0 + 6; s < s0 + CHUNK; s += 10.5) { const g = noise2(s / 46, 61); if (g < -0.12) continue; T.frame(s, f); const sc = 0.75 + 0.3 * r(), top = T.ground(s, -21), y = Math.min(top - 11.6 * sc, T.ground(s, -9) - 1.2); add(pick(F.cliff), s, -13.2 - r() * 1.6, { ry: f.h + Math.PI + (r() - 0.5) * 0.35, sc, y, tv: 0.12 }); }
-    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (slope(s, v) > (big ? 0.55 : 0.85) || (v > 0 && big && T.ground(s, v) - T.ground(s, v + 3) > 1.6)) continue; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
+    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (T.yard(s, v) > 0.05 || slope(s, v) > (big ? 0.55 : 0.85) || (v > 0 && big && T.ground(s, v) - T.ground(s, v + 3) > 1.6)) continue; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
     if (tun) return out;
     // --- деревья рощами
     const N = { cliffs: 10, village: 12, viaduct: 12, pines: 46, lighthouse: 9 }[type] || 8;
@@ -83,6 +97,12 @@ export class Props {
     return out;
   }
   // двор: ограда с проходом, цветущие кусты у стен, пара кипарисов
+  // луч маяка: два вращающихся конуса света
+  beacon(k, time, s) {
+    if (!this.bm) { const g = new THREE.CylinderGeometry(0.9, 15, 190, 64, 1, true).translate(0, -95, 0).rotateX(-Math.PI / 2), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float d; varying vec3 n,w; void main(){ d=-position.z/190.; n=position; vec4 p=modelMatrix*vec4(position,1.); w=(vec4(p.xyz-cameraPosition,0.)*modelMatrix).xyz; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying float d; varying vec3 n,w; uniform float k; void main(){ float a=abs(d); float f=abs(dot(normalize(vec3(n.xy,.074*length(n.xy))),normalize(w))); gl_FragColor=vec4(vec3(1.,.86,.6)*k*pow(1.-a,2.6)*f*f*f/(.12+a*2.4)*smoothstep(6.,70.,length(w)),1.); }' }); this.bm = new THREE.Group(); for (const r of [0, Math.PI]) { const x = new THREE.Mesh(g, m); x.rotation.y = r; x.frustumCulled = false; x.renderOrder = 7; this.bm.add(x); } this.bk = m.uniforms.k; this.scene.add(this.bm); }
+    let L = null; if (k > 0.02) for (const o of this.ch.values()) if (o.lighthouse) for (const i of o.lighthouse) if (i.s > s - 60) L = i;
+    this.bm.visible = !!L; if (L) { this.bm.position.set(L.m[12], L.m[13] + 20.5, L.m[14]); this.bm.rotation.y = time * 0.55; this.bk.value = k; }
+  }
   yard(h, add, pick, r) {
     const F = this.f, sg = Math.sign(h.v), sz = this.M.size(F.house[h.i % F.house.length]), hs = sz[0] / 2, hv = sz[2] / 2, near = Math.abs(h.v) < 26, front = h.v - sg * (hv + 2.1), f = this.track.frame(h.s, {});
     if (near) for (let i = -1; i <= 1; i++) if (i !== (h.i % 3) - 1) add('stone_wall', h.s + i * 4, front, { ry: f.h + (sg < 0 ? 0 : Math.PI), sink: 0.35, tv: 0.12 });
@@ -98,7 +118,8 @@ export class Props {
     if (sec.ready) return; sec.ready = true; const T = this.track, r = rng(sec.seed + 5), f = {};
     if (sec.type === 'village' && this.f.house.length) {
       sec.houses = []; let k = (r() * 9) | 0;
-      const put = (s, v, yaw) => { if (sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 13)) return; const sz = this.M.size(this.f.house[k % this.f.house.length]), y = T.addPad(sec, s, v, sz[0] / 2 + 0.6, sz[2] / 2 + 0.6, 4.5, 0); sec.houses.push({ s, v, y, i: k++, ry: T.frame(s, f).h + yaw }); };
+      const cs = sec.s0 + CHUNK * 2 + 40; T.addPad(sec, cs, -25, 4.4, 8, 5);
+      const put = (s, v, yaw) => { if (Math.hypot(s - cs, v + 25) < 17 || sec.houses.some((h) => Math.hypot(h.s - s, h.v - v) < 13)) return; const sz = this.M.size(this.f.house[k % this.f.house.length]), y = T.addPad(sec, s, v, sz[0] / 2 + 0.6, sz[2] / 2 + 0.6, 4.5, 0); sec.houses.push({ s, v, y, i: k++, ry: T.frame(s, f).h + yaw }); };
       for (let s = sec.s0 + 22; s < sec.s1 - 18; s += 13.2 + r() * 4) {
         if (r() < 0.9) put(s, -16.5 - r() * 3.5, -Math.PI / 2); if (r() < 0.8) put(s + 6, -32 - r() * 8, -Math.PI / 2 + (r() - 0.5) * 0.4); if (r() < 0.6) put(s + 2, -50 - r() * 14, -Math.PI / 2 + (r() - 0.5) * 0.7); if (r() < 0.35) put(s + 9, -74 - r() * 22, -Math.PI / 2 + (r() - 0.5) * 0.9);
         if (r() < 0.5) put(s + 3, 18.5 + r() * 5, Math.PI / 2); if (r() < 0.5) put(s + 8, 37 + r() * 10, Math.PI / 2 + (r() - 0.5) * 0.5); }
