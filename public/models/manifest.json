@@ -53,7 +53,35 @@
   "notes": "Герой: заднеприводное купе 80-х. База 2.54 м, радиус колеса 0.308 м.",
   "lod1": "car_coupe_lod1.glb",
   "lod1_tris": 14014,
-  "kb": 958
+  "kb": 844
+ },
+ "car_rally": {
+  "file": "car_rally.glb",
+  "tris": 62929,
+  "size": [
+   1.882,
+   1.832,
+   3.79
+  ],
+  "kind": "car",
+  "notes": "Раллийный хэтч: широкие арки, люстра, номер 27.",
+  "lod1": "car_rally_lod1.glb",
+  "lod1_tris": 15106,
+  "kb": 784
+ },
+ "car_roadster": {
+  "file": "car_roadster.glb",
+  "tris": 47603,
+  "size": [
+   1.592,
+   1.068,
+   3.687
+  ],
+  "kind": "car",
+  "notes": "Открытый родстер 60-х: спицованные колёса, хром, кожа.",
+  "lod1": "car_roadster_lod1.glb",
+  "lod1_tris": 11243,
+  "kb": 591
  },
  "chapel": {
   "file": "chapel.glb",
@@ -112,7 +140,7 @@
   "lod1": "cypress_lod1.glb",
   "lod1_tris": 613,
   "trunk_radius": 0.2,
-  "kb": 438
+  "kb": 381
  },
  "fishing_boat": {
   "file": "fishing_boat.glb",
@@ -157,6 +185,20 @@
   "step_z": 4,
   "kb": 43
  },
+ "gull": {
+  "file": "gull.glb",
+  "tris": 816,
+  "size": [
+   1.543,
+   0.183,
+   0.75
+  ],
+  "kind": "bird",
+  "notes": "Чайка в полёте, размах 1.35 м. Узлы body, wing_L, wing_R: махать поворотом крыльев вокруг оси Z (вперёд).",
+  "lod1": "gull_lod1.glb",
+  "lod1_tris": 372,
+  "kb": 17
+ },
  "house_a": {
   "file": "house_a.glb",
   "tris": 14418,
@@ -198,6 +240,20 @@
   "lod1": "house_c_lod1.glb",
   "lod1_tris": 4500,
   "kb": 480
+ },
+ "kiosk": {
+  "file": "kiosk.glb",
+  "tris": 8746,
+  "size": [
+   4.342,
+   3.371,
+   3.775
+  ],
+  "kind": "building",
+  "notes": "Пляжный киоск из досок: прилавок, лимонад, фрукты, гирлянда, стулья. Окно выдачи смотрит в +Z.",
+  "lod1": "kiosk_lod1.glb",
+  "lod1_tris": 3678,
+  "kb": 153
  },
  "lamp_post": {
   "file": "lamp_post.glb",
@@ -245,7 +301,7 @@
   "lod1": "pine_umbrella_a_lod1.glb",
   "lod1_tris": 953,
   "trunk_radius": 0.27,
-  "kb": 454
+  "kb": 414
  },
  "pine_umbrella_b": {
   "file": "pine_umbrella_b.glb",
@@ -260,7 +316,7 @@
   "lod1": "pine_umbrella_b_lod1.glb",
   "lod1_tris": 952,
   "trunk_radius": 0.2,
-  "kb": 451
+  "kb": 411
  },
  "power_pole": {
   "file": "power_pole.glb",
@@ -403,7 +459,7 @@
   "notes": "Трафик: рейсовый автобус 60-х.",
   "lod1": "traffic_bus_lod1.glb",
   "lod1_tris": 9080,
-  "kb": 548
+  "kb": 509
  },
  "traffic_hatch": {
   "file": "traffic_hatch.glb",
@@ -417,7 +473,7 @@
   "notes": "Трафик: малолитражка с багажником. Перекрашивать paint.",
   "lod1": "traffic_hatch_lod1.glb",
   "lod1_tris": 7720,
-  "kb": 526
+  "kb": 484
  },
  "traffic_trike": {
   "file": "traffic_trike.glb",
@@ -431,7 +487,7 @@
   "notes": "Трафик: трёхколёсный грузовичок с фруктами. Переднее колесо wheel_F.",
   "lod1": "traffic_trike_lod1.glb",
   "lod1_tris": 6001,
-  "kb": 561
+  "kb": 518
  },
  "traffic_van": {
   "file": "traffic_van.glb",
@@ -445,7 +501,7 @@
   "notes": "Трафик: фургон с доской на крыше. paint низ, paint2 верх.",
   "lod1": "traffic_van_lod1.glb",
   "lod1_tris": 6238,
-  "kb": 452
+  "kb": 411
  },
  "tunnel_portal": {
   "file": "tunnel_portal.glb",
@@ -460,6 +516,20 @@
   "lod1": "tunnel_portal_lod1.glb",
   "lod1_tris": 1912,
   "kb": 291
+ },
+ "umbrella_beach": {
+  "file": "umbrella_beach.glb",
+  "tris": 3302,
+  "size": [
+   2.732,
+   2.67,
+   2.579
+  ],
+  "kind": "prop",
+  "notes": "Пляжный зонт с лежаком и полотенцем.",
+  "lod1": "umbrella_beach_lod1.glb",
+  "lod1_tris": 1750,
+  "kb": 59
  },
  "viaduct": {
   "file": "viaduct.glb",

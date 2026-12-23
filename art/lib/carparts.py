@@ -213,7 +213,7 @@ def seat(M, loc, B, mir=False):
     cush((.40, .12, .58), (0, .30, .30), (t, 0, 0)); cush((.075, .16, .50), (.205, .265, .29), (t, 0, 0)); cush((.075, .16, .50), (-.205, .265, .29), (t, 0, 0))
     cush((.25, .085, .16), (0, .405, .645), (t, 0, 0))
 
-def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1=1.5, xw=.655, dash_z=.815):
+def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1=1.5, xw=.655, dash_z=.815, rear=True):
     I = M['interior']
     vs = [(-xw, y0, floor), (xw, y0, floor), (xw, y1, floor), (-xw, y1, floor), (-xw, y0, .82), (xw, y0, .82), (xw, y1, .84), (-xw, y1, .84)]
     B.add(mesh_obj('tub', vs, [(0, 1, 2, 3), (0, 4, 5, 1), (2, 6, 7, 3), (1, 5, 6, 2), (3, 7, 4, 0)], [I], smooth=False))
@@ -224,8 +224,8 @@ def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1
         o = lathe('gau', [(0, -.336), (.052, -.336), (.056, -.330)], 18, M['trim'], 'Y', (sx + q, 0, dash_z + .045)); recalc(o); B.add(o)
     seat(M, (sx, sy, floor + .16), B, True)
     B.add(rbox('tun', (.20, 1.5, .17), (0, .12, floor + .08), I, .03, 2)); B.add(tube('gear', [(0, -.20, .42), (0, -.23, .60)], .008, M['chrome'], 8)); B.add(rbox('knob', (.04, .04, .055), (0, -.232, .62), M['trim'], .018, 3))
-    B.add(rbox('rb', (1.16, .42, .16), (0, .84, floor + .20), I, .05, 3)); B.add(rbox('rbb', (1.16, .13, .46), (0, 1.09, floor + .43), I, .05, 3, (rad(-20), 0, 0)))
-    B.add(rbox('shelf', (1.26, .42, .02), (0, 1.32, .832), I, .004, 1))
+    if rear: B.add(rbox('rb', (1.16, .42, .16), (0, .84, floor + .20), I, .05, 3)); B.add(rbox('rbb', (1.16, .13, .46), (0, 1.09, floor + .43), I, .05, 3, (rad(-20), 0, 0)))
+    if rear: B.add(rbox('shelf', (1.26, .42, .02), (0, 1.32, .832), I, .004, 1))
     # руль
     C = V((sx, -.235, dash_z - .02)); T = Matrix.Translation(C) @ Matrix.Rotation(rad(-24), 4, 'X')
     r = .178
@@ -364,7 +364,7 @@ def finish(name, B, G, wheels, M, notes='', kind='car', ao=2048, lod=False, rati
             c.data = o.data.copy(); m = c.modifiers.new('d', 'DECIMATE'); m.ratio = ratio if o is body else .5 if o is glass else .28
             apply_all(c); sharp_angle(c, 45); L1.append(c)
         L1[1].parent = L1[0]
-    export(name, [body, glass] + wheels, kind, notes, lod1=L1, tex=ao, q=78, colors=False, extra=extra)
+    export(name, [body, glass] + wheels, kind, notes, lod1=L1, tex=ao, q=58, colors=False, extra=extra)
 
 # ---------------------------------------------------------------- варианты для трафика
 def steel_wheel(M, WR, hw=.082, rr=None, seg=24, cap='chrome', holes=8, face='rim'):
