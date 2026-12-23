@@ -1,0 +1,14 @@
+{
+ "file": "grass_clump.glb",
+ "tris": 880,
+ "size": [
+  1.095,
+  0.503,
+  1.086
+ ],
+ "kind": "plant",
+ "notes": "Пучок сухой травы, цвет целиком в COLOR_0.",
+ "lod1": "grass_clump_lod1.glb",
+ "lod1_tris": 120,
+ "kb": 13
+}
