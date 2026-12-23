@@ -25,12 +25,12 @@ def rock_shader():
             if isinstance(v, tuple): x.inputs[s].default_value = (*v, 1)
             else: L.new(v, x.inputs[s])
         return x.outputs[2]
-    base = ramp(nz(.55, 5), [(.30, (.50, .43, .33)), (.50, (.66, .60, .49)), (.70, (.74, .70, .60))])
-    layer = ramp(nz(1.0, 4, 5.), [(.36, (.62, .52, .40)), (.5, (1, 1, 1)), (.64, (.86, .80, .70))]); c = mix(.75, base, layer, 'MULTIPLY')
-    c = mix(ramp(nz(.8, 8, .35), [(.54, (0, 0, 0)), (.66, (1, 1, 1))]), c, (.50, .33, .17))
+    base = ramp(nz(.55, 5), [(.30, (.36, .30, .22)), (.50, (.52, .46, .355)), (.70, (.62, .57, .465))])
+    layer = ramp(nz(1.0, 4, 5.), [(.36, (.56, .44, .31)), (.5, (1, 1, 1)), (.64, (.80, .74, .64))]); c = mix(.75, base, layer, 'MULTIPLY')
+    c = mix(ramp(nz(.8, 8, .35), [(.54, (0, 0, 0)), (.66, (1, 1, 1))]), c, (.44, .27, .12))
     c = mix(ramp(nz(1.7, 9, .5), [(.58, (0, 0, 0)), (.70, (.7, .7, .7))]), c, (.24, .22, .18))
     c = mix(.55, c, ramp(nz(9, 8), [(.35, (.62, .60, .56)), (.6, (1.0, 1.0, 1.0))]), 'MULTIPLY')
-    pt = g.outputs['Pointiness']; c = mix(ramp(pt, [(.42, (1, 1, 1)), (.495, (0, 0, 0))]), c, (.16, .12, .08)); c = mix(ramp(pt, [(.505, (0, 0, 0)), (.58, (.75, .75, .75))]), c, (.84, .79, .69))
+    pt = g.outputs['Pointiness']; c = mix(ramp(pt, [(.42, (1, 1, 1)), (.495, (0, 0, 0))]), c, (.16, .12, .08)); c = mix(ramp(pt, [(.505, (0, 0, 0)), (.58, (.75, .75, .75))]), c, (.72, .67, .56))
     sx = nd('ShaderNodeSeparateXYZ'); L.new(g.outputs['Normal'], sx.inputs[0]); mm = nd('ShaderNodeMath'); mm.operation = 'MULTIPLY'; L.new(sx.outputs[2], mm.inputs[0]); L.new(nz(1.2, 7), mm.inputs[1])
     c = mix(ramp(mm.outputs[0], [(.46, (0, 0, 0)), (.60, (.8, .8, .8))]), c, (.30, .27, .12))   # лишайник/сухой мох сверху
     L.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .9; return m
@@ -61,7 +61,7 @@ def finish_rock(hi, name, target, kind, notes, size=1024, lod=.22, q=80, flat_uv
     ext = max(hi.dimensions) * .03; g = mesh_obj('gnd', [(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [(0, 1, 2, 3)], [mat('gg')]); g.hide_render = kind == 'cliff'
     bake([lo], col, 'DIFFUSE', 8, 8, [hi], ext=ext, pass_filter={'COLOR'}); bake([lo], nor, 'NORMAL', 8, 8, [hi], ext=ext); lo.hide_render = True
     lo.hide_render = False; bake([lo], ao, 'AO', 96, 8, [hi], ext=ext, dist=max(hi.dimensions) * .35)
-    a, o = pixels(col), pixels(ao); occ = np.clip(o[..., :3], 0, 1); k = .38 + .62 * occ ** 1.1; k[..., 0] = k[..., 0] ** .88; a[..., :3] *= k; set_pixels(col, a)
+    a, o = pixels(col), pixels(ao); occ = np.clip(o[..., :3], 0, 1); k = .30 + .70 * occ ** 1.1; k[..., 0] = k[..., 0] ** .88; a[..., :3] *= k; set_pixels(col, a)
     bpy.data.objects.remove(g); save_img(col, name + '_c'); save_img(nor, name + '_n'); tex_mat(m, col, nor)
     l1 = lo.copy(); l1.data = lo.data.copy(); link(l1); dd = l1.modifiers.new('d', 'DECIMATE'); dd.ratio = lod; apply_all(l1); bpy.data.objects.remove(hi)
     export(name, [lo], kind, notes, [l1], tex=size, q=q, colors=False, extra=extra)
@@ -86,8 +86,8 @@ def cliff(name, seed, L, H, D, tgt):
         t *= Ls[-1]; i = min(len(pts) - 2, max(0, int(np.searchsorted(Ls, t)) - 1)); return pts[i].lerp(pts[i + 1], (t - Ls[i]) / max(1e-6, Ls[i + 1] - Ls[i]))
     def disp(p, sd):
         s = V((sd, 0, 0)); big = 1.15 * N.noise(V((0, p.y * .22, p.z * .10)) + s) + .7 * N.noise(V((p.x * .2, p.y * .5, p.z * .22)) + s * 2)
-        c, _ = N.voronoi(V((p.x * .3, p.y * .42, p.z * .20)) + s); block = (N.cell(V((_[0].x * 9.1, _[0].y * 7.7, _[0].z * 5.3))) - .5) * .75 - .55 * math.exp(-((c[1] - c[0]) / .07) ** 2)
-        return big + block + strata(p, .26, .85, sd, (.0, .10)) + .16 * crack(p, .85, sd) + .22 * N.fractal(p * .9 + s, 1, 2, 5) + .05 * N.fractal(p * 4.5, 1, 2, 4)
+        c, _ = N.voronoi(V((p.x * .3, p.y * .42, p.z * .20)) + s); block = (N.cell(V((_[0].x * 9.1, _[0].y * 7.7, _[0].z * 5.3))) - .5) * .50 - .42 * math.exp(-((c[1] - c[0]) / .15) ** 2)
+        return big + block + strata(p, .34, .62, sd, (.0, .10)) + .10 * strata(p, 1., 2.1, sd + 9, (.0, .10)) + .05 * crack(p, .55, sd) + .22 * N.fractal(p * .9 + s, 1, 2, 5) + .05 * N.fractal(p * 4.5, 1, 2, 4)
     P0 = [at(j / nv) for j in range(nv + 1)]; T = []
     for j in range(nv + 1):
         a, b = P0[max(0, j - 1)], P0[min(nv, j + 1)]; t = (b - a).normalized(); T.append(V((t.z, 0, -t.x)))

@@ -1,0 +1,15 @@
+{
+ "file": "stone_wall.glb",
+ "tris": 1664,
+ "size": [
+  0.578,
+  1.03,
+  4.0
+ ],
+ "kind": "barrier",
+ "notes": "Секция 4 м, стыкуется по Z с шагом step_z.",
+ "lod1": "stone_wall_lod1.glb",
+ "lod1_tris": 199,
+ "step_z": 4,
+ "kb": 168
+}

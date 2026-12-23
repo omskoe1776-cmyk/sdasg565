@@ -231,15 +231,15 @@ def interp(x, table):
 class Builder:
     def __init__(s):
         s.v = []; s.f = []; s.n = []; s.m = []; s.uv = []; s.c = []; s.mats = []; s.nv = 0
-        s.has_uv = False; s.has_c = False
+        s.has_uv = False; s.has_c = False; s.sym = False
 
     def add(s, o, M=None, mirror=False, keep=False):
         """Добавить объект (evaluated). mirror=True — добавить ещё и зеркальную по X копию."""
         dg = bpy.context.evaluated_depsgraph_get()
         ev = o.evaluated_get(dg); me = ev.to_mesh()
         W = (M or Matrix()) @ o.matrix_world
-        s._add(me, W, o)
-        if mirror:
+        s.sym = mirror; s._add(me, W, o)
+        if mirror:   # на оси симметрии нормали без X, иначе виден шов
             s._add(me, Matrix.Diagonal((-1, 1, 1, 1)) @ W, o)
         ev.to_mesh_clear()
         if not keep:
@@ -256,6 +256,8 @@ class Builder:
         nr /= np.maximum(np.linalg.norm(nr, axis=1, keepdims=True), 1e-9)
         flip = np.linalg.det(R) < 0
         li = np.empty(nl, int); me.loops.foreach_get('vertex_index', li)
+        if s.sym:
+            k = (np.abs(co[li, 0]) < 1e-4) & (np.abs(nr[:, 0]) < .6); nr[k, 0] = 0; nr /= np.maximum(np.linalg.norm(nr, axis=1, keepdims=True), 1e-9)
         uv = np.zeros((nl, 2))
         if me.uv_layers:
             s.has_uv = True
