@@ -13,7 +13,7 @@ export class Props {
       const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l1: l1 * q.lod, far: far * (far < 200 ? q.lod : 1), sets: [] };
       for (const l of [0, 1]) { const p = models.parts(k, l); if (p) t.sets[l] = p.map((x) => ({ geo: x.geo, mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
       // третий уровень: LOD1 без теней за пределами карты теней, у деревьев — снимок
-      if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = 150 * q.lod; t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
+      if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = Math.max(130, 150 * q.lod); t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
       this.types[k] = t;
     }
     const n = (re) => models.names(re);
@@ -38,9 +38,11 @@ export class Props {
     // --- ограждения
     const railR = via || type === 'village' || type === 'lighthouse' ? 'stone_wall' : 'guardrail';
     for (let s = s0 + 2; s < s0 + CHUNK; s += 4) {
-      T.frame(s, f); const pitch = -Math.atan(f.sl), y = (v) => T.roadY(s) + f.bank * v - 0.1;
-      if (!tun) add(railR, s, 7.42, { ry: f.h, y: y(7.42), sz: 1 + 7.42 * f.k + 0.01, pitch, tv: 0.12 });
-      if (deep(s) || (!tun && f.k < -0.0045 && type !== 'cliffs') || (type === 'village' && noise2(s / 26, 5.5) > -0.1)) add(deep(s) ? 'stone_wall' : type === 'village' ? 'stone_wall' : 'guardrail', s, -7.42, { ry: f.h + Math.PI, y: y(-7.42), sz: 1 - 7.42 * f.k + 0.01, pitch: -pitch, tv: 0.12 });
+      T.frame(s, f); const y = (v) => T.roadY(s) + f.bank * v - 0.1;
+      // секция тянется между своими концами, поэтому стыки сходятся и на вираже, и на уклоне
+      const rail = (k, v, o) => { const e0 = T.frame(s - 2, {}), e1 = T.frame(s + 2, {}), a = T.pos(s - 2, v, {}), b = T.pos(s + 2, v, {}), dy = e1.y + e1.bank * v - e0.y - e0.bank * v, dh = Math.hypot(b.x - a.x, b.z - a.z), back = v < 0; add(k, s, v, { ry: Math.atan2(b.x - a.x, b.z - a.z) + (back ? Math.PI : 0), y: (e0.y + e0.bank * v + e1.y + e1.bank * v) / 2 - 0.1, sz: Math.hypot(dh, dy) / 4 + 0.004, pitch: Math.atan2(dy, dh) * (back ? 1 : -1), tv: 0.12, ...o }); };
+      if (!tun) rail(railR, 7.42);
+      if (deep(s) || (!tun && f.k < -0.0045 && type !== 'cliffs') || (type === 'village' && noise2(s / 26, 5.5) > -0.1)) rail(deep(s) || type === 'village' ? 'stone_wall' : 'guardrail', -7.42);
       // шевроны на внешней стороне крутых поворотов
       if (Math.abs(f.k) > 0.0085 && !tun && Math.round(s / 4) % 3 === 0) { const v = Math.sign(f.k) * 8.5; add('sign_chevron', s, v, { ry: f.h + Math.PI + Math.sign(f.k) * -0.25, y: Math.max(T.ground(s, v), y(v)) - 0.05, tv: 0.05, flip: f.k > 0 }); }
     }

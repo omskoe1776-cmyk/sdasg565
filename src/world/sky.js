@@ -175,7 +175,7 @@ export class Sky {
     }
     U.uCloud.value = this.c[this.a].texture; U.uCloudB.value = this.c[this.b].texture; U.uCloudMix.value = this.mix;
     this.envT += dt;
-    if (force || (this.envT > 1.2 && Math.abs(sun - this.lastEnv) > 0.02) || this.envT > 9) {
+    if (force || (this.envT > (sun < 0.3 ? 0.35 : 0.8) && Math.abs(sun - this.lastEnv) > (sun < 0.3 ? 0.004 : 0.012)) || this.envT > 9) {
       const old = this.env; this.env = this.pm.fromScene(this.envScene, 0, 0.1, 10); this.scene.environment = this.env.texture; if (old) old.dispose();
       this.lastEnv = sun; this.envT = 0;
     }
