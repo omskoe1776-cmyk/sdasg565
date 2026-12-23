@@ -30,7 +30,7 @@ def pane(chain, off, m, inset=.003):
     if sum((f.normal for f in bm.faces), V((0, 0, 0))).dot(nn) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(o.data); bm.free(); return o
 
-def fluted(cx, cz, y, r, m, n=9, sg=-1, amp=.0045):
+def fluted(cx, cz, y, r, m, n=7, sg=-1, amp=.0045):
     """Рифлёное стекло фары: вертикальные цилиндрические линзы, обрезанные кругом."""
     vs = []; fs = []; w = 2 * r / n
     for i in range(n):
@@ -46,14 +46,14 @@ def fluted(cx, cz, y, r, m, n=9, sg=-1, amp=.0045):
 
 def round_lamp(B, M, x, y, z, r, sg=-1, ring='chrome'):
     f = lambda pr: [(a, y + sg * h) for a, h in pr]
-    o = lathe('rl', f([(r * 1.16, -.03), (r * 1.16, .006), (r * 1.10, .012), (r * 1.02, .008), (r, -.004)]), 24, M[ring], 'Y', (x, 0, z)); recalc(o)
+    o = lathe('rl', f([(r * 1.16, -.03), (r * 1.16, .006), (r * 1.10, .012), (r * 1.02, .008), (r, -.004)]), 20, M[ring], 'Y', (x, 0, z)); recalc(o)
     B.add(o, mirror=True); B.add(fluted(x, z, y - .001 * sg, r, M['light_head'], sg=sg), mirror=True)
 
 def lamps_front(B, G, M, loops):
     ch = loops[0][0]; P = [p for p, n in ch]
     x0, x1 = min(p.x for p in P), max(p.x for p in P); z0, z1 = min(p.z for p in P), max(p.z for p in P); y = sum(p.y for p in P) / len(P)
     B.add(bucket(ch, .055, M['trim']), mirror=True)
-    r = min((z1 - z0) * .40, (x1 - x0) * .215)
+    r = min((z1 - z0) * .43, (x1 - x0) * .225)
     zc = (z0 + z1) / 2
     for i, k in enumerate((.265, .735)): round_lamp(B, M, x0 + (x1 - x0) * k, y + .028 + .022 * (k > .5), zc, r)
     from carbody import strip
@@ -111,7 +111,7 @@ def lamps_rear(B, G, M, loops, gar):
     ch = loops[0][0]; P = [p for p, n in ch]; x0, x1 = min(p.x for p in P) + .008, max(p.x for p in P) - .010; z0, z1 = min(p.z for p in P) + .010, max(p.z for p in P) - .012
     e0, e1 = edge_y(ch, 0), edge_y(ch, 1); yf = lambda x: min(e0(x), e1(x)) - .010
     B.add(bucket(ch, .03, M['trim']), mirror=True)
-    cs = [x0, x0 + (x1 - x0) * .36, x0 + (x1 - x0) * .72, x1]; gp = .0045
+    cs = [x0, x0 + (x1 - x0) * .40, x0 + (x1 - x0) * .81, x1]; gp = .0045
     B.add(cell(cs[0] + gp, cs[1] - gp, z0 + (z1 - z0) * .34, z1, yf, M['light_tail'], 6), mirror=True)
     B.add(cell(cs[0] + gp, cs[1] - gp, z0, z0 + (z1 - z0) * .30, yf, M['light_head'], 3), mirror=True)
     B.add(cell(cs[1] + gp, cs[2] - gp, z0, z1, yf, M['light_tail'], 9), mirror=True)
@@ -125,7 +125,7 @@ def lamps_rear(B, G, M, loops, gar):
 
 def plate(B, M, loc, sg, text='SUN 085'):
     B.add(rbox('pl', (.40, .008, .105), loc, M['plate'], .003, 1)); B.add(rbox('plb', (.414, .006, .119), (loc[0], loc[1] - sg * .003, loc[2]), M['trim'], .003, 1))
-    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = .098; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 1; cu.space_character = 1.12
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = .098; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 2; cu.space_character = 1.12
     t = link(bpy.data.objects.new('t', cu)); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(t.evaluated_get(dg)); bpy.data.objects.remove(t)
     me.materials.clear(); me.materials.append(M['trim']); o = link(bpy.data.objects.new('tx', me))
     xform(o, Matrix.Translation((loc[0], loc[1] + sg * .0052, loc[2] - .003)) @ Matrix.Rotation(math.pi if sg > 0 else 0, 4, 'Z') @ Matrix.Rotation(rad(90), 4, 'X') @ Matrix.Diagonal((.92, .92, 1, 1)))
@@ -134,46 +134,46 @@ def plate(B, M, loc, sg, text='SUN 085'):
 BP = [(-.05, -.115), (.012, -.118), (.040, -.100), (.050, -.060), (.052, -.032), (.046, -.029), (.046, .006), (.052, .009), (.050, .050), (.030, .078), (-.05, .084)]
 def bumpers(B, M, nose, tail, mats=('paint', 'trim')):
     sm = [0] * 5 + [1] + [0] * 5
-    f = [V((x, nose(x, 2) + .012, .432)) for x in (0, .2, .39, .55)] + [V(p) for p in ((.655, -1.972, .432), (.725, -1.905, .432), (.752, -1.82, .432), (.765, -1.70, .432))]
+    f = [V((x, nose(x, 2) + .012, .395)) for x in (0, .2, .39, .55)] + [V(p) for p in ((.655, -1.872, .395), (.722, -1.810, .395), (.752, -1.745, .395), (.768, -1.668, .395))]
     f = f[:3] + smooth_path(f[3:], 3)
-    r = [V(p) for p in ((.77, 1.705, .455), (.765, 1.86, .455), (.75, 2.01, .455), (.70, 2.095, .455), (.62, 2.125, .455))] + [V((x, tail(x, 2) - .012, .455)) for x in (.5, .36, .17, 0)]
+    r = [V(p) for p in ((.772, 1.672, .462), (.766, 1.82, .462), (.75, 1.945, .462), (.70, 2.030, .462), (.62, 2.062, .462))] + [V((x, tail(x, 2) - .012, .462)) for x in (.5, .36, .17, 0)]
     r = smooth_path(r[:5], 3)[:-1] + r[4:]
     for p in (f, r):
         o = sweep('bmp', BP, p, None, caps=True, mats=[M[mats[0]], M[mats[1]]], seg_mats=sm, sharp=35)
         B.add(o, mirror=True)
         o = sweep('rub', [(.044, -.026), (.054, -.024), (.060, -.012), (.054, .003), (.044, .004)], p, M['trim'], sharp=30); B.add(o, mirror=True)
     # поворотники в переднем бампере и ПТФ
-    B.add(cell(.47, .60, .463, .497, lambda x: interp(x, [(.47, nose(.47, 2) - .036), (.60, nose(.60, 2) - .024)]), M['lens_amber'], 3, 3, .005, -1), mirror=True)
+    B.add(cell(.47, .60, .422, .456, lambda x: interp(x, [(.47, nose(.47, 2) - .036), (.60, nose(.60, 2) - .024)]), M['lens_amber'], 3, 3, .005, -1), mirror=True)
     sp = [p * 1 for p in f]
-    o = sweep('split', [(-.10, -.012), (.045, -.014), (.056, -.006), (.050, .004), (-.10, .012)], [V((p.x, p.y + .03, .185)) for p in sp], M['trim'], sharp=30); B.add(o, mirror=True)
+    o = sweep('split', [(-.10, -.012), (.045, -.014), (.056, -.006), (.050, .004), (-.10, .012)], [V((p.x, p.y + .035, .172)) for p in sp], M['trim'], sharp=30); B.add(o, mirror=True)
     # воздухозаборник
     for i in range(3):
-        o = sweep('int', [(-.02, -.004), (.006, -.004), (.006, .004), (-.02, .006)], [V((x, nose(x, 1) - .004, .222 + i * .030)) for x in (0, .13, .26, .38)], M['trim']); B.add(o, mirror=True)
-    round_lamp(B, M, .50, nose(.5, 1) - .012, .252, .036, ring='trim')
+        o = sweep('int', [(-.02, -.004), (.006, -.004), (.006, .004), (-.02, .006)], [V((x, nose(x, 1) - .004, .212 + i * .028)) for x in (0, .13, .26, .38)], M['trim']); B.add(o, mirror=True)
+    round_lamp(B, M, .50, nose(.5, 1) - .012, .238, .034, ring='trim')
     # выхлоп
-    for x in (.40, .485):
-        o = lathe('ex', [(.026, 2.0), (.030, 2.0), (.030, 2.185), (.0275, 2.192), (.025, 2.186), (.025, 2.08), (.0, 2.08)], 16, M['chrome'], 'Y', (x, 0, .235)); recalc(o); B.add(o)
+    for x in (.42, .482):
+        o = lathe('ex', [(.019, 1.96), (.023, 1.96), (.023, 2.070), (.021, 2.076), (.019, 2.070), (.019, 2.03), (.0, 2.03)], 14, M['chrome'], 'Y', (x, 0, .272)); recalc(o); B.add(o)
 
 def on_side(W, y, z, out=0): return V((W(y) + out, y, z))
 
-def details(B, G, M, W, Z4, Z3):
+def details(B, G, M, W, Z4, Z3, tail):
     # молдинг по борту
     pr = [(-.004, -.017), (.006, -.015), (.011, -.004), (.009, .010), (-.004, .015)]
     for a, b in ((-.845, .845),):
-        pts = [on_side(W, a + (b - a) * i / 8, .535, .001) for i in range(9)]
+        pts = [on_side(W, a + (b - a) * i / 8, .500, .001) for i in range(9)]
         B.add(sweep('mold', pr, pts, M['trim'], sharp=30), mirror=True)
     # ручки дверей в нишах
-    y = .40; z = .755
+    y = .40; z = .705
     B.add(rbox('h0', (.006, .165, .046), on_side(W, y, z, -.003), M['trim'], .002, 1), mirror=True)
     B.add(rbox('h1', (.020, .135, .020), on_side(W, y, z + .006, .008), M['trim'], .005, 2), mirror=True)
     o = lathe('lk', [(0, .006), (.009, .006), (.011, .002), (.011, -.004)], 12, M['chrome'], 'X', on_side(W, y + .055, z - .038, -.004)); recalc(o); B.add(o, mirror=True)
     # лючок бака
-    o = lathe('fuel', [(0, .0035), (.062, .0035), (.066, .0015), (.066, -.006)], 28, M['paint'], 'X', on_side(W, 1.78, .735, -.004)); recalc(o); B.add(o)
-    o = lathe('fuel2', [(.067, .001), (.071, .001)], 28, M['trim'], 'X', on_side(W, 1.78, .735, -.002)); recalc(o); B.add(o)
+    o = lathe('fuel', [(0, .0035), (.062, .0035), (.066, .0015), (.066, -.006)], 28, M['paint'], 'X', on_side(W, 1.76, .690, -.004)); recalc(o); B.add(o)
+    o = lathe('fuel2', [(.067, .001), (.071, .001)], 28, M['trim'], 'X', on_side(W, 1.76, .690, -.002)); recalc(o); B.add(o)
     # жабры за передней аркой
-    for i in range(4): B.add(rbox('gill', (.012, .013, .085), on_side(W, -.845 + i * .024, .655, .0), M['trim'], .003, 1, (rad(12), 0, rad(24))), mirror=True)
+    for i in range(4): B.add(rbox('gill', (.012, .013, .085), on_side(W, -.845 + i * .024, .610, .0), M['trim'], .003, 1, (rad(12), 0, rad(24))), mirror=True)
     # зеркала
-    mc = V((.905, -.475, .952))
+    mc = V((.900, -.485, .905))
     o = rbox('mir', (.185, .085, .112), (0, 0, 0), M['paint'], .0, 1)
     for v in o.data.vertices:
         if v.co.y < 0: v.co.x *= .80; v.co.z *= .72; v.co.x += .004
@@ -183,21 +183,22 @@ def details(B, G, M, W, Z4, Z3):
     B.add(sweep('ma', [(-.020, -.011), (.020, -.011), (.016, .011), (-.016, .011)], [mc + V((-.06, .0, -.03)), mc + V((-.13, .005, -.045)), mc + V((-.20, .0, -.075))], M['trim'], up=V((0, 1, 0))), mirror=True)
     # дворники
     for x0, x1 in ((.50, -.02), (-.06, -.52)):
-        ws = lambda x, k: V((x, interp(abs(x), [(0, -.770), (.31, -.752), (.6, -.655)]) + .74 * k, interp(abs(x), [(0, .905), (.31, .902), (.6, .89)]) + .385 * k))
+        ws = lambda x, k: V((x, interp(abs(x), [(0, -.785), (.32, -.765), (.62, -.665)]) + .73 * k, interp(abs(x), [(0, .862), (.32, .859), (.62, .846)]) + .434 * k))
         nn = V((0, -.46, .89)); piv = ws(x0, .0) + V((0, -.045, -.012))
         o = lathe('wp', [(0, .022), (.012, .02), (.014, 0)], 10, M['trim'], 'Z', piv); recalc(o); B.add(o)
         mid = ws((x0 + x1) / 2 - .02, .055) + nn * .026
         B.add(sweep('wa', [(-.007, 0), (.007, 0), (.004, .008), (-.004, .008)], [piv + V((0, 0, .018)), piv.lerp(mid, .3) + nn * .006, mid], M['trim'], up=nn))
         B.add(sweep('wb', [(-.0035, -.012), (.0035, -.012), (.006, .003), (0, .008), (-.006, .003)], [ws(x0 + (x1 - x0) * (.08 + .92 * i / 6) - .0, .035 + .02 * i / 6) + nn * .016 for i in range(7)], M['trim'], up=nn))
     # утиный хвост
-    zd = Z4(2.12) + .004
-    pth = [V((x, 2.115 - .115 * (x / .74) ** 3, .955)) for x in (0, .18, .36, .52, .63)] + [V((.70, 2.055, .950)), V((.728, 1.99, .944))]
-    sc = [1, 1, 1, .97, .9, .72, .35]
+    zd = Z4(2.05) + .004
+    pth = [V((x, 2.062 - .115 * (x / .74) ** 3, zd + .020)) for x in (0, .18, .36, .50, .60)] + [V((.665, 1.965, zd + .014)), V((.695, 1.90, zd + .002))]
+    sc = [1, 1, 1, .97, .9, .72, .40]
     pth = pth[::-1]; sc = sc[::-1]   # от борта к центру: наружу = назад
-    o = sweep('duck', [(-.085, -.012), (.055, -.030), (.066, .030), (.060, .040), (.048, .040), (-.01, .018)][::-1], pth, M['paint'], up=V((0, 0, 1)), scale=sc, caps=True, sharp=30)
+    # низ утоплен в крышку, поэтому щели под хвостом нет
+    o = sweep('duck', [(-.13, -.030), (.030, -.060), (.056, .036), (.050, .046), (.036, .046), (-.035, .008)][::-1], pth, M['paint'], up=V((0, 0, 1)), scale=sc, caps=True, sharp=30)
     B.add(o, mirror=True)
     # антенна
-    p = V((-.70, 1.75, .93)); B.add(tube('ant', [p, p + V((-.02, .06, .20)), p + V((-.05, .16, .52))], .0032, M['trim'], 5)); B.add(rbox('antb', (.03, .04, .018), p, M['trim'], .006, 2))
+    p = V((-.70, 1.72, .853)); B.add(tube('ant', [p, p + V((-.02, .06, .20)), p + V((-.05, .16, .52))], .0032, M['trim'], 5)); B.add(rbox('antb', (.03, .04, .018), p, M['trim'], .006, 2))
     # жалюзи на капоте
     zz = lambda x, y: Z4(y) + .031 * .95
     for i in range(5):
@@ -212,9 +213,9 @@ def seat(M, loc, B, mir=False):
     cush((.40, .12, .58), (0, .30, .30), (t, 0, 0)); cush((.075, .16, .50), (.205, .265, .29), (t, 0, 0)); cush((.075, .16, .50), (-.205, .265, .29), (t, 0, 0))
     cush((.25, .085, .16), (0, .405, .645), (t, 0, 0))
 
-def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1=1.5, xw=.655, dash_z=.86):
+def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1=1.5, xw=.655, dash_z=.815):
     I = M['interior']
-    vs = [(-xw, y0, floor), (xw, y0, floor), (xw, y1, floor), (-xw, y1, floor), (-xw, y0, .88), (xw, y0, .88), (xw, y1, .93), (-xw, y1, .93)]
+    vs = [(-xw, y0, floor), (xw, y0, floor), (xw, y1, floor), (-xw, y1, floor), (-xw, y0, .82), (xw, y0, .82), (xw, y1, .84), (-xw, y1, .84)]
     B.add(mesh_obj('tub', vs, [(0, 1, 2, 3), (0, 4, 5, 1), (2, 6, 7, 3), (1, 5, 6, 2), (3, 7, 4, 0)], [I], smooth=False))
     o = sweep('dash', [(-.02, -.30), (.16, -.30), (.24, -.12), (.255, -.02), (.21, .025), (.05, .045), (-.12, .03), (-.12, -.30)], [(xw, -.62, dash_z), (-xw, -.62, dash_z)], I, sharp=35)
     B.add(o)
@@ -224,7 +225,7 @@ def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1
     seat(M, (sx, sy, floor + .16), B, True)
     B.add(rbox('tun', (.20, 1.5, .17), (0, .12, floor + .08), I, .03, 2)); B.add(tube('gear', [(0, -.20, .42), (0, -.23, .60)], .008, M['chrome'], 8)); B.add(rbox('knob', (.04, .04, .055), (0, -.232, .62), M['trim'], .018, 3))
     B.add(rbox('rb', (1.16, .42, .16), (0, .84, floor + .20), I, .05, 3)); B.add(rbox('rbb', (1.16, .13, .46), (0, 1.09, floor + .43), I, .05, 3, (rad(-20), 0, 0)))
-    B.add(rbox('shelf', (1.26, .42, .02), (0, 1.32, .885), I, .004, 1))
+    B.add(rbox('shelf', (1.26, .42, .02), (0, 1.32, .832), I, .004, 1))
     # руль
     C = V((sx, -.235, dash_z - .02)); T = Matrix.Translation(C) @ Matrix.Rotation(rad(-24), 4, 'X')
     r = .178
@@ -237,12 +238,14 @@ def interior(B, M, sx=.36, sy=.02, floor=.27, wheel=True, roof=True, y0=-.72, y1
     hoop = smooth_path([(.60, .50, floor), (.605, .50, .85), (.52, .53, 1.17), (.40, .535, 1.205), (0, .54, 1.215)], 5)
     if roof:
         B.add(tube('cage', hoop, .019, M['paint2'], 8), mirror=True)
-        B.add(tube('cage2', [(.60, .50, .80), (-.60, .50, .80)], .017, M['paint2'], 8)); B.add(tube('cage3', [(.50, .53, 1.165), (.55, 1.25, .86)], .017, M['paint2'], 8), mirror=True)
+        B.add(tube('cage2', [(.60, .50, .78), (-.60, .50, .78)], .017, M['paint2'], 8)); B.add(tube('cage3', [(.50, .53, 1.165), (.55, 1.25, .82)], .017, M['paint2'], 8), mirror=True)
 
-def underbody(B, M, FA, RA, xi=.50, zf=.205, y0=-1.98, y1=2.08, R=.40, ztop=.31):
+def underbody(B, M, FA, RA, xi=.50, zf=.205, y0=-1.90, y1=2.0, R=.40, ztop=.31):
     T = M['trim']
-    for a, b, x0, x1 in ((y0, y1, -xi, xi), (FA + R, RA - R, xi, .755), (y0 + .03, FA - R, xi, .70), (RA + R, y1 - .03, xi, .70)):
+    for a, b, x0, x1 in ((y0, RA + R, -xi, xi), (FA + R, RA - R, xi, .755), (y0 + .03, FA - R, xi, .70)):
         o = mesh_obj('fl', [(x0, a, zf), (x1, a, zf), (x1, b, zf), (x0, b, zf)], [(0, 3, 2, 1)], [T]); B.add(o, mirror=x0 > 0)
+    # за задней осью днище поднимается: из погони видно колёса
+    zr = zf + .085; o = mesh_obj('flr', [(-.70, RA + R - .02, zf + .02), (.70, RA + R - .02, zf + .02), (.70, y1, zr), (-.70, y1, zr)], [(0, 3, 2, 1)], [T]); B.add(o)
     for cy in (FA, RA):
         # подкрылок
         o = lathe('well', [(R, xi), (R, .79)], 14, T, 'X', (0, cy, ztop), arc=(rad(-105), rad(105))); xform(o, Matrix.Translation((0, cy, ztop)) @ Matrix.Rotation(rad(0), 4, 'X') @ Matrix.Translation((0, -cy, -ztop)))
@@ -259,7 +262,7 @@ def underbody(B, M, FA, RA, xi=.50, zf=.205, y0=-1.98, y1=2.08, R=.40, ztop=.31)
         B.add(tube('axle', [(-.6, cy, .30), (.6, cy, .30)], .028, T, 8))
         # суппорт
         o = rbox('cal', (.05, .055, .13), (.70, cy + .115 * (1 if cy < 0 else -1), .335), M['paint2'], .012, 2); B.add(o, mirror=True)
-    B.add(rbox('diff', (.24, .30, .20), (0, RA, .30), T, .06, 3)); B.add(tube('exp', [(.18, -.6, .19), (.2, .9, .19), (.3, 1.6, .22), (.44, 2.05, .235)], .028, T, 8))
+    B.add(rbox('diff', (.24, .30, .20), (0, RA, .30), T, .06, 3)); B.add(tube('exp', [(.18, -.6, .19), (.2, .9, .19), (.3, 1.6, .22), (.45, 1.98, .272)], .026, T, 8))
 
 def spokes8(M, r0=.045, r1=.186, n=8, h0=.052, h1=.040, w0=.040, w1=.030, th=.026):
     vs = []; fs = []
@@ -278,11 +281,11 @@ def spokes8(M, r0=.045, r1=.186, n=8, h0=.052, h1=.040, w0=.040, w1=.030, th=.02
     if [f for f in bm.faces if abs(f.normal.x) > .7][0].normal.x < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(o.data); bm.free(); return sharp_angle(o, 30)
 
-def wheel_builder(M, WR, hw=.102, rr=.202, spokes=spokes8, seg=44, lip='chrome', lugs=4):
+def wheel_builder(M, WR, hw=.102, rr=.202, spokes=spokes8, seg=36, lip='chrome', lugs=4):
     W = Builder(); k = WR
     t = [(rr - .004, -hw * .80), (rr + .006, -hw * .93), (rr + .030, -hw), (WR - .045, -hw * 1.03), (WR - .018, -hw * .97), (WR - .004, -hw * .84)]
     g = [(WR, -hw * .70)]
-    for c in (-.36, 0, .36): g += [(WR, c * hw - .007), (WR - .007, c * hw - .005), (WR - .007, c * hw + .005), (WR, c * hw + .007)]
+    for c in (-.30, .30): g += [(WR, c * hw - .007), (WR - .007, c * hw - .005), (WR - .007, c * hw + .005), (WR, c * hw + .007)]
     side = [(WR - .004, hw * .84), (WR - .018, hw * .97), (WR - .045, hw * 1.03), (WR - .052, hw * 1.045), (WR - .058, hw * 1.03), (rr + .030, hw), (rr + .020, hw * .985), (rr + .006, hw * .93), (rr - .004, hw * .82)]
     o = lathe('tyre', t + g + [(WR, hw * .70)] + side, seg, M['rubber'], 'X', sharp=40); recalc(o); W.add(o)
     # поперечные ламели плеча протектора
@@ -305,7 +308,7 @@ def wheel_builder(M, WR, hw=.102, rr=.202, spokes=spokes8, seg=44, lip='chrome',
     o = lathe('hub', [(0, .062), (.020, .062), (.024, .058), (.025, .050), (.050, .052), (.060, .046), (.064, .020), (.064, -.01)], 24, M['rim'], 'X', sharp=30); W.add(recalc(o))
     for i in range(lugs):
         a = 2 * math.pi * (i + .5) / lugs; o = lathe('ln', [(0, .066), (.0065, .066), (.0085, .062), (.0085, .045)], 6, M['chrome'], 'X', (0, .040 * math.cos(a), .040 * math.sin(a)), sharp=20); W.add(recalc(o))
-    o = lathe('disc', [(.06, .0), (.142, .0), (.142, -.016), (.06, -.016)], 32, M['chrome'], 'X', sharp=30, closed=True); W.add(recalc(o))
+    o = lathe('disc', [(.06, .0), (.142, .0), (.142, -.016), (.06, -.016)], 24, M['chrome'], 'X', sharp=30, closed=True); W.add(recalc(o))
     o = lathe('back', [(0, -.03), (.155, -.03)], 20, M['trim'], 'X'); W.add(_face(o))
     return W
 
