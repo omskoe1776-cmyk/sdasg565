@@ -55,6 +55,6 @@ def pine(name, seed, H, lean, crown_r, tiers):
             if k % 3 == 0: L1.card(p, dd, up, s_ * 1.55, s_ * 1.55, cell, 2, c.lerp(crown0, .45), ao, 0, (1, 1, 1.25), .88, tint)
     tr = B.build('trunk'); fo = C.obj()
     t1 = tr.copy(); t1.data = tr.data.copy(); link(t1); m = t1.modifiers.new('d', 'DECIMATE'); m.ratio = .28; apply_all(t1); f1 = L1.obj('foliage1')
-    export(name, [tr, fo], 'tree', 'Зонтичная сосна. foliage* качать ветром.', [t1, f1], tex=1024, q=80, extra={'trunk_radius': round(r0, 2)})
+    export(name, [tr, fo], 'tree', 'Зонтичная сосна. foliage* качать ветром.', [t1, f1], tex=1024, q=60, extra={'trunk_radius': round(r0, 2)})
 pine('pine_umbrella_a', 4, 9.0, .9, 3.3, 36)
 pine('pine_umbrella_b', 11, 6.8, -1.5, 2.7, 34)

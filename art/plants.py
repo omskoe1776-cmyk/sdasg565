@@ -34,7 +34,7 @@ if 'cypress' in only:
     B = Builder(); B.add(limb('trunk', smooth_path([(0, 0, -.3), (.02, 0, .3), (0, .02, 1.2), (0, 0, 2.5)], 2), [.24, .20, .15, .14, .12, .1, .06], bm_, 8, .8, lambda p: .5 + .4 * min(1, abs(p.z)), .2)); tr = B.build('trunk'); fo = C.obj()
     B = Builder(); B.add(core); co = B.build('foliage_core')
     c1 = co.copy(); c1.data = co.data.copy(); link(c1); t1 = tr.copy(); t1.data = tr.data.copy(); link(t1); m = t1.modifiers.new('d', 'DECIMATE'); m.ratio = .4; apply_all(t1)
-    export('cypress', [tr, fo, co], 'tree', 'Кипарис, плотное пламя.', [t1, L1.obj('f1'), c1], tex=1024, q=80, extra={'trunk_radius': .2})
+    export('cypress', [tr, fo, co], 'tree', 'Кипарис, плотное пламя.', [t1, L1.obj('f1'), c1], tex=1024, q=60, extra={'trunk_radius': .2})
 
 if 'agave' in only:
     reset(); rng = R_(2)

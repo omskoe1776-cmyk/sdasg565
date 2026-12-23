@@ -444,7 +444,7 @@ def export(name, objs, kind='prop', notes='', lod1=None, tex=1024, q=82, colors=
     t, out = one(name, objs)
     e = {'file': name + '.glb', 'tris': t, 'size': [round(float(sz[0]), 3), round(float(sz[2]), 3), round(float(sz[1]), 3)], 'kind': kind, 'notes': notes}
     if lod1:
-        tl, _ = one(name + '_lod1', lod1, max(64, tex // 2), 74)   # LOD: текстуры вдвое меньше
+        tl, _ = one(name + '_lod1', lod1, max(64, tex // (4 if kind in ('car', 'traffic') else 2)), min(q, 74))   # LOD: текстуры вдвое меньше, у машин вчетверо
         e['lod1'] = name + '_lod1.glb'; e['lod1_tris'] = tl
     if extra: e.update(extra)
     e['kb'] = round(os.path.getsize(out) / 1024)

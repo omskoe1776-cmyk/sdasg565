@@ -23,7 +23,26 @@ def pl(*t):
         return float(np.interp(x, xs, ys))
     return f
 
-def sedan(name, M, notes, lv=2, gh_over={}, flare=(.040, .046), lamps=lamps_front, tail_fn=lamps_rear, grille_fn=grille, detail_fn=None, wheel=None, fy=None, fz=None, sc=1., roof=True, full=True, WR=.308, track=.735, post=None, seals=True, gut_end=True):
+def decal(B, o, d, off=.003, gap=.05):
+    """Наклейка: вершины плоского меша o проецируются на кузов вдоль d; промахи и перепады глубины отрезаются."""
+    from mathutils.bvhtree import BVHTree
+    t = BVHTree.FromPolygons([tuple(p) for p in np.concatenate(B.v)], [tuple(int(i) for i in f) for f in B.f]); d = V(d).normalized(); hit = {}
+    for v in o.data.vertices:
+        q, n, i, e = t.ray_cast(v.co, d, 3)
+        if q is None: continue
+        if n.dot(d) > 0: n = -n
+        hit[v.index] = (q + n * off, n, e)
+    fs = [tuple(f.vertices) for f in o.data.polygons if all(i in hit for i in f.vertices) and max(hit[i][2] for i in f.vertices) - min(hit[i][2] for i in f.vertices) < gap and all(hit[i][1].dot(d) < -.25 for i in f.vertices)]
+    fs = [f if (hit[f[1]][0] - hit[f[0]][0]).cross(hit[f[2]][0] - hit[f[0]][0]).dot(d) < 0 else f[::-1] for f in fs]; ids = sorted({i for f in fs for i in f}); k = {i: j for j, i in enumerate(ids)}
+    m = o.data.materials[0]; bpy.data.objects.remove(o)
+    if fs: B.add(mesh_obj('dc', [hit[i][0] for i in ids], [tuple(k[i] for i in f) for f in fs], [m]))
+def patch(f, nu, nv, m):
+    return mesh_obj('pt', [f(i / nu, j / nv) for i in range(nu + 1) for j in range(nv + 1)], [(i * (nv + 1) + j, (i + 1) * (nv + 1) + j, (i + 1) * (nv + 1) + j + 1, i * (nv + 1) + j + 1) for i in range(nu) for j in range(nv)], [m])
+def text(t, size, M4, m):
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.size = size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 3; cu.offset = size * .018; o = link(bpy.data.objects.new('t', cu)); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); o = link(bpy.data.objects.new('t', me)); xform(o, M4); o.data.materials.clear(); o.data.materials.append(m); return o
+
+def sedan(name, M, notes, lv=2, gh_over={}, flare=(.040, .046), lamps=lamps_front, tail_fn=lamps_rear, grille_fn=grille, detail_fn=None, wheel=None, fy=None, fz=None, sc=1., roof=True, full=True, WR=.308, track=.735, post=None, seals=True, gut_end=True, soft=1., cowl='trim', bump_fn=None, ao=None, rear=True, ub=(-1.90, 2.0)):
     B = Builder(); G = Builder()
     FA, RA = -1.27, 1.27          # оси и радиус колеса
     RI, RM, RO = .345, .370, .394           # арка: кромка, перегиб, корень расширителя
@@ -31,6 +50,7 @@ def sedan(name, M, notes, lv=2, gh_over={}, flare=(.040, .046), lamps=lamps_fron
 
     # ------------------------------------------------------------------ КУЗОВ
     c = Cage()
+    if soft != 1: _cr = c.crease; c.crease = lambda ks, w: _cr(ks, w * soft)
     W = lambda y: interp(y, [(-1.86, .735), (-1.6, .775), (-.8, .792), (.2, .80), (1.0, .80), (1.7, .782), (2.05, .742)])
     Z4 = lambda y: interp(y, [(-1.98, .690), (-1.27, .782), (-.72, .815), (.55, .838), (1.5, .852), (2.10, .850)])
     Z3 = lambda y: interp(y, [(-1.98, .645), (-1.27, .738), (-.72, .752), (.55, .765), (1.27, .770), (2.10, .748)])
@@ -153,7 +173,7 @@ def sedan(name, M, notes, lv=2, gh_over={}, flare=(.040, .046), lamps=lamps_fron
         return None
     S = lambda m, **k: dict(mat=M[m], **k)
     spec = {P['fender']: S('paint'), P['door']: S('paint'), P['quarter']: S('paint'), P['hood']: S('paint'), P['trunk']: S('paint'), P['sill']: S('paint2', gap=.003),
-            P['cowl']: S('trim', off=.012, gap=.002), P['valF']: S('paint2', gap=.002), P['valR']: S('paint2', gap=.002)}
+            P['cowl']: S('trim', off=.012, gap=.002) if cowl == 'trim' else S(cowl), P['valF']: S('paint2', gap=.002), P['valR']: S('paint2', gap=.002)}
     parts, _ = panelize(body, spec, free=free)
     for o in parts.values(): B.add(o, mirror=True)
     _, lp = panelize(body, {P[k]: S('trim', gap=0) for k in ('lampF', 'lampR', 'grille', 'garnish')})
@@ -235,10 +255,10 @@ def sedan(name, M, notes, lv=2, gh_over={}, flare=(.040, .046), lamps=lamps_fron
 
     # ------------------------------------------------------------------ ДЕТАЛИ
     lamps(B, G, M, lp[P['lampF']]); grille_fn(B, M, lp[P['grille']]); tail_fn(B, G, M, lp[P['lampR']], lp[P['garnish']])
-    bumpers(B, M, nose, tail)
+    (bump_fn or bumpers)(B, M, nose, tail)
     (detail_fn or details)(B, G, M, W, Z4, Z3, tail)
-    interior(B, M, roof=roof and full)
-    underbody(B, M, FA, RA)
+    interior(B, M, roof=roof and full, rear=rear)
+    underbody(B, M, FA, RA, y0=ub[0], y1=ub[1])
     if post: post(B, G, M, W, Z4, Z3, tail, nose)
     if fy or fz or sc != 1:
         fy = fy or (lambda y: y); fz = fz or (lambda z: z)
@@ -246,4 +266,4 @@ def sedan(name, M, notes, lv=2, gh_over={}, flare=(.040, .046), lamps=lamps_fron
         if G.v: warp_builder(G, fy, fz, sc)
         FA, RA = fy(FA) * sc, fy(RA) * sc
     wheels = make_wheels(M, FA, RA, WR * sc, track * sc, wheel)
-    return finish(name, B, G, wheels, M, notes=notes, ao=2048 if full else 1024, lod=True)
+    return finish(name, B, G, wheels, M, notes=notes, ao=ao or (2048 if full else 1024), lod=True)
