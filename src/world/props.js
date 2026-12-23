@@ -10,12 +10,12 @@ export class Props {
   constructor(scene, track, models, q, r) {
     this.scene = scene; this.track = track; this.M = models; this.q = q; this.ch = new Map(); this.types = {}; this.lastS = -1e9; this.lamps = [];
     for (const k of models.names(/^(?!car_|traffic_)/)) {
-      const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l1: l1 * q.lod, far: far * (far < 200 ? q.lod : 1), sets: [] };
+      const kind = kindOf(k), [l1, far, sh] = LOD[kind], sz = models.size(k), t = { kind, l0: l1, f0: far, far: { value: far }, sets: [] }; t.scale = () => { t.l1 = l1 * q.lod; t.far.value = far * (far < 200 ? q.lod : kind === 'build' || kind === 'tree' ? Math.min(1, 0.45 + 0.55 * q.lod) : 1); if (t.l2) t.l2 = Math.max(t.imp ? 100 : 60, (t.imp ? 150 : 170) * q.lod); };
       for (const l of [0, 1]) { const p = models.parts(k, l); if (p) t.sets[l] = p.map((x) => ({ geo: x.geo, mat: propMaterial(x.mat, t.far, sz[1]), sh: sh > l || (sh && !l), im: null, cap: 0 })); }
       // третий уровень: LOD1 без теней за пределами карты теней, у деревьев — снимок
-      if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = Math.max(130, 150 * q.lod); t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
+      if (kind === 'tree' && r) { const p = bake(r, models.parts(k, 0), sz); t.l2 = 150; t.sets[2] = [{ geo: p.geo, mat: propMaterial(p.mat, t.far, sz[1], p.nrm), sh: false, im: null, cap: 0 }]; t.imp = true; }
       if ((kind === 'build' || kind === 'cliff') && t.sets[1]) { t.l2 = 170; t.sets[2] = t.sets[1].map((x) => ({ ...x, sh: false, im: null, cap: 0 })); }
-      this.types[k] = t;
+      t.scale(); this.types[k] = t;
     }
     const n = (re) => models.names(re);
     this.f = { pine: n(/^pine/), cyp: n(/^cypress/), bush: n(/^bush/), grass: n(/^grass/), agave: n(/^agave/), rock: n(/^rock/), cliff: n(/^cliff/), house: n(/^house/) };
@@ -64,7 +64,7 @@ export class Props {
     // --- скальные бока и камни
     const p0 = T.params(s0 + 30), rock = p0.rock;
     if (F.cliff.length && !via && !tun && rock > 0.45) for (let s = s0 + 6; s < s0 + CHUNK; s += 10.5) { const g = noise2(s / 46, 61); if (g < -0.12) continue; T.frame(s, f); const sc = 0.75 + 0.3 * r(), top = T.ground(s, -21), y = Math.min(top - 11.6 * sc, T.ground(s, -9) - 1.2); add(pick(F.cliff), s, -13.2 - r() * 1.6, { ry: f.h + Math.PI + (r() - 0.5) * 0.35, sc, y, tv: 0.12 }); }
-    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (slope(s, v) > (big ? 0.55 : 0.85)) continue; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
+    for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; if (slope(s, v) > (big ? 0.55 : 0.85) || (v > 0 && big && T.ground(s, v) - T.ground(s, v + 3) > 1.6)) continue; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
     if (tun) return out;
     // --- деревья рощами
     const N = { cliffs: 10, village: 12, viaduct: 12, pines: 46, lighthouse: 9 }[type] || 8;
@@ -106,11 +106,11 @@ export class Props {
     if (sec.type === 'lighthouse') T.addPad(sec, sec.s0 + Math.floor((sec.s1 - sec.s0) / CHUNK / 2) * CHUNK + 34, 37, 6, 6, 8);
   }
   update(s, cam) {
-    if (!this.dirty && Math.abs(s - this.lastS) < 7) return; this.lastS = s; this.dirty = false;
+    if (!this.dirty && Math.abs(s - this.lastS) < 7) return; this.lastS = s; this.dirty = false; if (this.lodQ !== this.q.lod) { this.lodQ = this.q.lod; for (const k in this.types) { this.types[k].scale(); for (const st of this.types[k].sets) for (const p of st || []) if (p.im?.userData.rail) p.im.castShadow = p.sh && this.q.lod >= 0.7; } }
     const cx = cam.position.x, cz = cam.position.z, L = {};
-    for (const o of this.ch.values()) for (const k in o) { const t = this.types[k], a = (L[k] ||= [[], [], []]), f2 = t.far * t.far, n2 = t.l1 * t.l1, m2 = t.l2 ? t.l2 * t.l2 : 1e12; for (const i of o[k]) { if (i.s < s - 34) continue; const d = (i.x - cx) ** 2 + (i.z - cz) ** 2; if (d > f2) continue; a[d > m2 ? 2 : d < n2 || !t.sets[1] ? 0 : 1].push(i); } }
+    for (const o of this.ch.values()) for (const k in o) { const t = this.types[k], a = (L[k] ||= [[], [], []]), f2 = t.far.value ** 2, n2 = t.l1 * t.l1, m2 = t.l2 ? t.l2 * t.l2 : 1e12; for (const i of o[k]) { if (i.s < s - 34) continue; const d = (i.x - cx) ** 2 + (i.z - cz) ** 2; if (d > f2) continue; a[d > m2 ? 2 : d < n2 || !t.sets[1] ? 0 : 1].push(i); } }
     for (const k in this.types) { const t = this.types[k]; t.sets.forEach((set, l) => { const list = L[k]?.[l] || []; for (const p of set) {
-      if (list.length > p.cap) { if (p.im) { this.scene.remove(p.im); p.im.dispose(); } p.cap = Math.ceil(list.length * 1.4) + 8; const im = (p.im = new THREE.InstancedMesh(p.geo, p.mat, p.cap)); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); im.frustumCulled = false; im.castShadow = p.sh; im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); }
+      if (list.length > p.cap) { if (p.im) { this.scene.remove(p.im); p.im.dispose(); } p.cap = Math.ceil(list.length * 1.4) + 8; const im = (p.im = new THREE.InstancedMesh(p.geo, p.mat, p.cap)); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3); im.frustumCulled = false; im.castShadow = p.sh; im.userData.rail = l === 1 && t.kind !== 'build' && t.kind !== 'tree'; if (im.userData.rail && this.q.lod < 0.7) im.castShadow = false; im.receiveShadow = true; im.matrixAutoUpdate = false; this.scene.add(im); }
       if (!p.im) continue; p.im.count = list.length; p.im.visible = list.length > 0; const A = p.im.instanceMatrix.array, C = p.im.instanceColor.array; for (let i = 0; i < list.length; i++) { A.set(list[i].m, i * 16); if (l === 2 && t.imp) { const m = list[i].m, j = i * 16, sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]); A[j] = A[j + 10] = sx; A[j + 5] = sy; A[j + 1] = A[j + 2] = A[j + 4] = A[j + 6] = A[j + 8] = A[j + 9] = 0; } C.set(list[i].c, i * 3); }
       p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }); }
   }

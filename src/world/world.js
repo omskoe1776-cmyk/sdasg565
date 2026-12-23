@@ -45,7 +45,7 @@ export class World {
     const L = this.sky.update(dt, sun, force), l = this.sun;
     if (L.day > 0.001) { l.position.copy(U.uSun.value); l.position.y = Math.max(l.position.y, 0.035); l.color.setRGB(...L.T); l.intensity = E0 * L.day * 0.92; }
     else { l.position.copy(U.uMoon.value); l.color.setRGB(0.5, 0.68, 1); l.intensity = 0.2 * L.night; }
-    this.scene.environmentIntensity = 1.25; l.position.normalize(); l.updateMatrixWorld();
+    this.scene.environmentIntensity = 1.8; l.position.normalize(); l.updateMatrixWorld();
     const f = this.track.frame(s, {}); this.sea.update(cam.position, f.x, f.z + 260, this.dirty && (force || (this.dc = (this.dc || 0) + 1) % 20 === 0)); if (force) this.dirty = false;
     return L;
   }

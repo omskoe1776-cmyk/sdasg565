@@ -34,11 +34,11 @@ function unpack(a) { // квантованные атрибуты → float, ц�
 }
 // материал пропса: плавное исчезновение по дальности, ветер и просвет листвы
 export function propMaterial(src, far, height, imp) {
-  const fol = /foliage|leaf|grass/i.test(src.name), m = src.clone(); m.userData.far = far;
+  const fol = /foliage|leaf|grass/i.test(src.name), m = src.clone(); 
   if (fol) { m.side = imp ? THREE.FrontSide : THREE.DoubleSide; m.alphaTest = m.alphaTest || (m.map ? 0.42 : 0); m.transparent = false; m.alphaToCoverage = false; m.roughness = Math.max(m.roughness, 0.75); m.metalness = 0; }
   if (/cliff/i.test(src.name)) m.side = THREE.DoubleSide;
   m.onBeforeCompile = (sh) => {
-    attach(sh); sh.uniforms.uFar = { value: far }; if (imp) sh.uniforms.tNrm = { value: imp };
+    attach(sh); sh.uniforms.uFar = far; if (imp) sh.uniforms.tNrm = { value: imp };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFar,uTime,uWind; uniform vec3 uCam;' + (imp ? 'varying vec3 vRR;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
  vec3 io=instanceMatrix[3].xyz; ${imp ? 'vec2 dd=normalize(uCam.xz-io.xz); vRR=vec3(dd.y,0.,-dd.x); transformed=vRR*position.x+vec3(0.,position.y,0.);' : ''} float idd=distance(io.xz,uCam.xz); transformed*=1.-smoothstep(uFar*.86,uFar,idd);
@@ -49,6 +49,6 @@ export function propMaterial(src, far, height, imp) {
     if (fol) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunC;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
  { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.82,1.08,.42)*uSunC*(${imp ? '.012+.05*tr' : '.03+.12*tr'})*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
   };
-  m.customProgramCacheKey = () => `prop${fol}${!!imp}${far}${height.toFixed(2)}`;
+  m.customProgramCacheKey = () => `prop${fol}${!!imp}${height.toFixed(2)}`;
   return m;
 }

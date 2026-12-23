@@ -60,7 +60,7 @@ export class Post {
     if (ray > 0.004) { const m = this.rM.uniforms; m.tC.value = C; m.tD.value = D; m.uS.value.set(sx, sy); m.uE.value = L.expo; draw(r, this.rM, this.ray); d.uTh.value = 0; for (const [a, b] of [[this.ray, this.ray2], [this.ray2, this.ray]]) { d.tC.value = a.texture; d.uPx.value.set(1.4 / a.width, 1.4 / a.height); draw(r, this.dn, b); } }
     F.tC.value = C; F.tD.value = D; F.tA.value = q.ao ? this.ao2.texture : this.white; F.tB.value = this.ups[0].texture; F.tR.value = ray > 0.004 ? this.ray.texture : this.black; F.uRay.value = ray;
     F.uIP.value.copy(IP); F.uE.value = L.expo; F.uNight.value = L.night; F.uT.value = time; F.uRes.value.set(this.w, this.h); F.uCW.value.copy(cam.matrixWorld); F.uRP.value.copy(this.prev); F.uCarI.value.copy(carI);
-    F.uMB.value = q.mb && dt > 0 ? Math.min(1, 0.5 / 60 / dt) : 0;
+    F.uMB.value = q.mb && dt > 0 ? Math.min(1, 0.3 / 60 / dt) : 0;
     draw(r, this.fin, null); this.prev.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   }
 }
