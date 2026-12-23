@@ -5,15 +5,19 @@ const TR = [0xb9b3a2, 0x35566b, 0x8a2f22, 0x6f7a52, 0xc9a24a, 0x3d4247, 0xd6d0c2
 export class Vehicle {
   constructor(models, name, color, hero) {
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.tilt = new THREE.Group(); this.root.add(this.tilt); this.wheels = {}; this.mats = {}; this.name = name;
-    const src = models.m[name][0].clone(true); const moved = [];
-    src.traverse((o) => {
-      if (/^wheel_/.test(o.name)) moved.push(o);
-      if (!o.isMesh) return; o.castShadow = !/glass/.test(o.material.name); o.receiveShadow = true;
-      const n = o.material.name; if (!this.mats[n]) this.mats[n] = this.make(o.material, n, color, hero); o.material = this.mats[n]; if (/glass/.test(n)) o.renderOrder = 6;
+    this.lods = models.m[name].map((sc, l) => {
+      const src = sc.clone(true), moved = [], G = [src];
+      src.traverse((o) => {
+        if (/^wheel_/.test(o.name)) moved.push(o);
+        if (!o.isMesh) return; o.castShadow = hero ? !/glass|light|lens|plate/.test(o.material.name) : /^paint/.test(o.material.name) || (!l && /rubber|trim/.test(o.material.name) && !/^wheel/.test(o.parent.name)); o.receiveShadow = true;
+        const n = o.material.name; if (!this.mats[n]) this.mats[n] = this.make(o.material, n, color, hero); o.material = this.mats[n]; if (/glass/.test(n)) o.renderOrder = 6;
+      });
+      for (const w of moved) { const p = new THREE.Group(), wp = w.getWorldPosition(new THREE.Vector3()); p.position.copy(wp); w.position.set(0, 0, 0); p.rotation.order = 'YXZ'; p.add(w); this.root.add(p); G.push(p); this.wheels[w.name.replace(/_lod\d$/i, '') + l] = { p, w, r: Math.max(0.2, wp.y) }; }
+      this.tilt.add(src); return G;
     });
-    for (const w of moved) { const p = new THREE.Group(), wp = w.getWorldPosition(new THREE.Vector3()); p.position.copy(wp); w.position.set(0, 0, 0); p.rotation.order = 'YXZ'; p.add(w); this.root.add(p); this.wheels[w.name] = { p, w, r: Math.max(0.2, wp.y) }; }
-    this.tilt.add(src);
+    this.lod(0);
   }
+  lod(l) { if (!this.lods[l]) l = 0; if (this.cl === l) return; this.cl = l; this.lods.forEach((G, i) => G.forEach((o) => { o.visible = i === l; })); }
   make(m, n, color, hero) {
     let o;
     if (/^paint/.test(n)) { o = new THREE.MeshPhysicalMaterial({ color: n === 'paint' ? color : m.color, map: null, aoMap: m.aoMap, vertexColors: m.vertexColors, roughness: hero ? 0.36 : 0.42, metalness: hero && n === 'paint' ? 0.55 : 0.1, clearcoat: hero ? 1 : 0.6, clearcoatRoughness: hero ? 0.035 : 0.15 }); }
@@ -39,7 +43,7 @@ export class TrafficView {
       if (!v) { v = (this.pool[c.type] ||= []).pop() || new Vehicle(this.M, c.type, 0xffffff, false); v.color(TR[(c.ci * TR.length) | 0]); v.type = c.type; this.scene.add(v.root); this.act.set(c.id, v); }
       T.pos(c.s, c.v, q); T.frame(c.s, f); const back = c.dirS < 0 && !c.dead || c.back; if (c.dirS < 0) c.back = true;
       v.pose(q.x, f.y + f.bank * c.v, q.z, f.h + (back ? Math.PI : 0) + c.yaw, Math.atan(f.sl) * (back ? -1 : 1), 0, c.spin, 0);
-      if (v.envT !== env || v.k !== kEnv) { v.env(env, kEnv); v.envT = env; v.k = kEnv; } v.lights(c.dead ? 0 : Math.max(0.12, night), c.dead ? 1 : 0, night);
+      v.lod(Math.hypot(q.x - run.car.x, q.z - run.car.z) > 26 ? 1 : 0); if (v.envT !== env || v.k !== kEnv) { v.env(env, kEnv); v.envT = env; v.k = kEnv; } v.lights(c.dead ? 0 : Math.max(0.12, night), c.dead ? 1 : 0, night);
       if (night > 0.05 && pools.length < 5 && c.s > run.car.s - 10 && c.s < run.car.s + 170) pools.push([c.s, c.v, back ? -1 : 1, night]);
     }
     for (const [id, v] of this.act) if (!seen.has(id)) { this.scene.remove(v.root); this.pool[v.type].push(v); this.act.delete(id); }
