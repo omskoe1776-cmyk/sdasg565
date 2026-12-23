@@ -1,0 +1,14 @@
+{
+ "file": "traffic_bus.glb",
+ "tris": 37551,
+ "size": [
+  2.837,
+  3.15,
+  9.388
+ ],
+ "kind": "car",
+ "notes": "Трафик: рейсовый автобус 60-х.",
+ "lod1": "traffic_bus_lod1.glb",
+ "lod1_tris": 9080,
+ "kb": 511
+}

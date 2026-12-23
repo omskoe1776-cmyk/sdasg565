@@ -1,0 +1,15 @@
+{
+ "file": "pine_umbrella_a.glb",
+ "tris": 3368,
+ "size": [
+  11.583,
+  11.222,
+  11.131
+ ],
+ "kind": "tree",
+ "notes": "Зонтичная сосна. foliage* качать ветром.",
+ "lod1": "pine_umbrella_a_lod1.glb",
+ "lod1_tris": 1037,
+ "trunk_radius": 0.41,
+ "kb": 423
+}

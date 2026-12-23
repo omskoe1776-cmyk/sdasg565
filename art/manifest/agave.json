@@ -1,0 +1,14 @@
+{
+ "file": "agave.glb",
+ "tris": 3192,
+ "size": [
+  2.183,
+  0.988,
+  2.198
+ ],
+ "kind": "plant",
+ "notes": "Агава 1.9 м в диаметре.",
+ "lod1": "agave_lod1.glb",
+ "lod1_tris": 640,
+ "kb": 54
+}
