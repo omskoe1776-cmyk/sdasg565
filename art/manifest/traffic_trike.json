@@ -1,0 +1,14 @@
+{
+ "file": "traffic_trike.glb",
+ "tris": 25910,
+ "size": [
+  1.576,
+  1.656,
+  2.865
+ ],
+ "kind": "car",
+ "notes": "Трафик: трёхколёсный грузовичок с фруктами. Переднее колесо wheel_F.",
+ "lod1": "traffic_trike_lod1.glb",
+ "lod1_tris": 6001,
+ "kb": 561
+}

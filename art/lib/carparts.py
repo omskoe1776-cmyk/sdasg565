@@ -335,11 +335,11 @@ def make_wheels(M, FA, RA, WR, track, builder=None, names=None):
     for o, x, y in ((L, track, FA), (R, -track, FA), (a, track, RA), (b, -track, RA)): o.location = (x, y, WR)
     return [L, R, a, b]
 
-def finish(name, B, G, wheels, M, notes='', kind='car', ao=2048, lod=False):
+def finish(name, B, G, wheels, M, notes='', kind='car', ao=2048, lod=False, ratio=.22, extra=None):
     import collections; cnt = collections.Counter()
     for f, m_ in zip(B.f, B.m): cnt[B.mats[m_].name] += len(f) - 2
     print('DBG body', dict(cnt), 'wheel', tris(wheels[:1]))
-    body = B.build('body'); glass = G.build('body_glass')
+    body = B.build('body'); glass = G.build('body_glass'); wheels = list(wheels)
     uniq = list({o.data.name: o for o in wheels}.values())
     smart_uv([body] + uniq, 60, .0015)
     if '--fast' in sys.argv: smp, size = 12, 1024
@@ -356,4 +356,45 @@ def finish(name, B, G, wheels, M, notes='', kind='car', ao=2048, lod=False):
     save_img(im, name + '_ao')
     set_ao([m for m in body.data.materials] + [m for m in uniq[0].data.materials if m not in list(body.data.materials)], im)
     glass.parent = body
-    export(name, [body, glass] + wheels, kind, notes, tex=ao, q=78, colors=False)
+    L1 = None
+    if lod:
+        L1 = []
+        for o in [body, glass] + wheels:
+            c = o.copy(); link(c); c.parent = None; c.name = o.name + '_l1'
+            c.data = o.data.copy(); m = c.modifiers.new('d', 'DECIMATE'); m.ratio = ratio if o is body else .5 if o is glass else .28
+            apply_all(c); sharp_angle(c, 45); L1.append(c)
+        L1[1].parent = L1[0]
+    export(name, [body, glass] + wheels, kind, notes, lod1=L1, tex=ao, q=78, colors=False, extra=extra)
+
+# ---------------------------------------------------------------- варианты для трафика
+def steel_wheel(M, WR, hw=.082, rr=None, seg=24, cap='chrome', holes=8, face='rim'):
+    """Штампованный диск с колпаком: лёгкое колесо трафика."""
+    W = Builder(); rr = rr or WR * .64; k = WR / .3
+    o = lathe('ty', [(rr - .004, -hw * .8), (rr + .02 * k, -hw), (WR - .02 * k, -hw * .98), (WR, -hw * .72), (WR, -.012), (WR - .007 * k, -.006), (WR - .007 * k, .006), (WR, .012), (WR, hw * .72), (WR - .02 * k, hw * .98), (WR - .045 * k, hw * 1.03), (rr + .02 * k, hw), (rr - .004, hw * .8)], seg, M['rubber'], 'X', sharp=40); recalc(o); W.add(o)
+    o = lathe('st', [(rr - .002, hw * .84), (rr + .006 * k, hw * .93), (rr + .002, hw * .98), (rr - .010 * k, hw * .90), (rr - .016 * k, hw * .45), (rr * .84, hw * .38), (rr * .66, hw * .62), (rr * .46, hw * .66), (rr * .40, hw * .56), (0, hw * .56)], seg, M[face], 'X', sharp=40); W.add(_face(o))
+    if cap:
+        o = lathe('cap', [(rr * .47, hw * .56), (rr * .46, hw * .74), (rr * .38, hw * .90), (rr * .20, hw * 1.0), (0, hw * 1.02)], seg // 2 * 2 - 4, M[cap], 'X', sharp=50); W.add(_face(o))
+    for i in range(holes):
+        a = 2 * math.pi * i / holes; c = V((hw * .505, rr * .755 * math.cos(a), rr * .755 * math.sin(a))); t = V((0, -math.sin(a), math.cos(a))); r_ = V((-.0 , math.cos(a), math.sin(a)))
+        vs = [c + t * (rr * .13 * math.cos(b)) + r_ * (rr * .06 * math.sin(b)) + V((.006 - rr * .0 - math.sin(b) * hw * .105, 0, 0)) for b in [2 * math.pi * q / 8 for q in range(8)]]
+        W.add(_face(mesh_obj('h', vs, [tuple(range(8))], [M['trim']], smooth=False)))
+    W.add(_face(lathe('bk', [(0, -hw * .3), (rr, -hw * .3)], seg // 2, M['trim'], 'X'))); return W
+
+def lamps_single(B, G, M, loops):
+    """Одна круглая фара и поворотник сбоку."""
+    from carbody import strip
+    ch = loops[0][0]; P = [p for p, n in ch]; x0, x1 = min(p.x for p in P), max(p.x for p in P); z0, z1 = min(p.z for p in P), max(p.z for p in P); y = sum(p.y for p in P) / len(P)
+    B.add(bucket(ch, .05, M['trim']), mirror=True); r = (z1 - z0) * .46; round_lamp(B, M, x1 - r * 1.35, y + .026, (z0 + z1) / 2, r)
+    e = edge_y(ch, 0); B.add(cell(x0 + .012, x1 - r * 2.7, z0 + .02, z1 - .02, lambda x: e(x) + .016, M['lens_amber'], 4, 3, .005, -1), mirror=True)
+    B.add(strip('lb', ch, True, [(-.002, .001), (.003, .005), (.010, .003), (.010, -.012), (-.002, -.012)], M['chrome']), mirror=True)
+
+def tail_stack(B, G, M, loops, gar, text='MAR 214'):
+    """Фонари столбиком: янтарь / красный / белый; крышка между ними цвета кузова."""
+    from carbody import strip
+    ch = loops[0][0]; P = [p for p, n in ch]; x0, x1 = min(p.x for p in P) + .06, max(p.x for p in P) - .008; z0, z1 = min(p.z for p in P) + .01, max(p.z for p in P) - .01
+    e0, e1 = edge_y(ch, 0), edge_y(ch, 1); yf = lambda x: min(e0(x), e1(x)) - .010; B.add(bucket(ch, .03, M['paint']), mirror=True); H = z1 - z0; xm = x0 + (x1 - x0) * .30
+    for a, b, m, n in ((.66, 1, 'lens_amber', 3), (.24, .64, 'light_tail', 4), (0, .22, 'light_head', 2)): B.add(cell(xm, x1, z0 + H * a, z0 + H * b, yf, M[m], n, 3), mirror=True)
+    B.add(cell(x0 - .06, xm - .006, z0 - .012, z1 + .012, lambda x: yf(x) + .006, M['paint'], 1, 2, .001), mirror=True)
+    ch = gar[0][0]; e0, e1 = edge_y(ch, 0), edge_y(ch, 1); yg = lambda x: min(e0(x), e1(x)) - .010; xx = max(p.x for p, n in ch)
+    B.add(cell(0, xx, z0 - .02, z1 + .025, yg, M['paint'], 1, 5, .001), mirror=True); B.add(strip('gb', ch, gar[0][1], [(-.002, .001), (.001, .004), (.006, .003), (.007, -.02), (-.002, -.012)], M['trim']), mirror=True)
+    plate(B, M, (0, yg(.1) + .012, (z0 + z1) / 2 - .02), 1, text); B.add(rbox('pll', (.20, .03, .022), (0, yg(.1) + .022, (z0 + z1) / 2 + .062), M['chrome'], .006, 2))

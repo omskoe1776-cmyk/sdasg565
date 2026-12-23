@@ -1,0 +1,14 @@
+{
+ "file": "traffic_hatch.glb",
+ "tris": 32141,
+ "size": [
+  1.776,
+  1.564,
+  3.493
+ ],
+ "kind": "car",
+ "notes": "Трафик: малолитражка с багажником. Перекрашивать paint.",
+ "lod1": "traffic_hatch_lod1.glb",
+ "lod1_tris": 7720,
+ "kb": 526
+}

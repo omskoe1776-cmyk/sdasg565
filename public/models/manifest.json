@@ -18,28 +18,28 @@
   "tris": 448,
   "size": [
    2.615,
-   1.496,
-   2.233
+   1.461,
+   2.213
   ],
   "kind": "plant",
   "notes": "Куст мастикового дерева.",
   "lod1": "bush_a_lod1.glb",
   "lod1_tris": 168,
-  "kb": 66
+  "kb": 67
  },
  "bush_b": {
   "file": "bush_b.glb",
   "tris": 424,
   "size": [
-   2.68,
-   1.915,
-   2.451
+   2.647,
+   1.88,
+   2.42
   ],
   "kind": "plant",
   "notes": "Цветущий олеандр.",
   "lod1": "bush_b_lod1.glb",
   "lod1_tris": 168,
-  "kb": 80
+  "kb": 81
  },
  "car_coupe": {
   "file": "car_coupe.glb",
@@ -51,6 +51,8 @@
   ],
   "kind": "car",
   "notes": "Герой: заднеприводное купе 80-х. База 2.54 м, радиус колеса 0.308 м.",
+  "lod1": "car_coupe_lod1.glb",
+  "lod1_tris": 14014,
   "kb": 958
  },
  "cliff_a": {
@@ -129,33 +131,33 @@
  },
  "pine_umbrella_a": {
   "file": "pine_umbrella_a.glb",
-  "tris": 3852,
+  "tris": 3116,
   "size": [
-   8.195,
-   10.165,
-   8.936
+   7.902,
+   10.46,
+   7.729
   ],
   "kind": "tree",
   "notes": "Зонтичная сосна. foliage* качать ветром.",
   "lod1": "pine_umbrella_a_lod1.glb",
-  "lod1_tris": 1187,
+  "lod1_tris": 953,
   "trunk_radius": 0.27,
-  "kb": 474
+  "kb": 454
  },
  "pine_umbrella_b": {
   "file": "pine_umbrella_b.glb",
-  "tris": 3852,
+  "tris": 3032,
   "size": [
-   6.587,
-   7.944,
-   6.849
+   6.466,
+   8.327,
+   6.507
   ],
   "kind": "tree",
   "notes": "Зонтичная сосна. foliage* качать ветром.",
   "lod1": "pine_umbrella_b_lod1.glb",
-  "lod1_tris": 1187,
+  "lod1_tris": 952,
   "trunk_radius": 0.2,
-  "kb": 474
+  "kb": 451
  },
  "rock_a": {
   "file": "rock_a.glb",
@@ -225,5 +227,61 @@
   "lod1_tris": 199,
   "step_z": 4,
   "kb": 168
+ },
+ "traffic_bus": {
+  "file": "traffic_bus.glb",
+  "tris": 37551,
+  "size": [
+   2.837,
+   3.15,
+   9.388
+  ],
+  "kind": "car",
+  "notes": "Трафик: рейсовый автобус 60-х.",
+  "lod1": "traffic_bus_lod1.glb",
+  "lod1_tris": 9080,
+  "kb": 548
+ },
+ "traffic_hatch": {
+  "file": "traffic_hatch.glb",
+  "tris": 32141,
+  "size": [
+   1.776,
+   1.564,
+   3.493
+  ],
+  "kind": "car",
+  "notes": "Трафик: малолитражка с багажником. Перекрашивать paint.",
+  "lod1": "traffic_hatch_lod1.glb",
+  "lod1_tris": 7720,
+  "kb": 526
+ },
+ "traffic_trike": {
+  "file": "traffic_trike.glb",
+  "tris": 25910,
+  "size": [
+   1.576,
+   1.656,
+   2.865
+  ],
+  "kind": "car",
+  "notes": "Трафик: трёхколёсный грузовичок с фруктами. Переднее колесо wheel_F.",
+  "lod1": "traffic_trike_lod1.glb",
+  "lod1_tris": 6001,
+  "kb": 561
+ },
+ "traffic_van": {
+  "file": "traffic_van.glb",
+  "tris": 25740,
+  "size": [
+   2.188,
+   2.067,
+   4.357
+  ],
+  "kind": "car",
+  "notes": "Трафик: фургон с доской на крыше. paint низ, paint2 верх.",
+  "lod1": "traffic_van_lod1.glb",
+  "lod1_tris": 6238,
+  "kb": 452
  }
 }

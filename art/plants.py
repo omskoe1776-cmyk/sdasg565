@@ -81,17 +81,17 @@ if 'bush' in only:
         reset(); rng = R_(seed); im = render_atlas(name + '_leaf', [fn] * 4, 512, 2); fm = foliage_mat('foliage_' + name, im); C = Cards(fm); L1 = Cards(fm); zt = max(b[2] + b[3] for b in blobs)
         for bx, by, bz, r in blobs:
             for i in range(n):
-                th = rng.uniform(0, 6.283); el = math.asin(rng.uniform(-.25, 1)); d = V((math.cos(th) * math.cos(el), math.sin(th) * math.cos(el), math.sin(el))); c = V((bx, by, bz)); p = c + V((d.x, d.y, d.z * .8)) * r * rng.uniform(.15, .5); p.z = max(p.z, -.02); s_ = r * rng.uniform(.75, 1.0) * sz
-                ao = lambda q, c=c, r=r: min(1, max(.30, .25 + .75 * (q - c).length / r)) * (.55 + .45 * min(1, max(0, q.z) / (zt * .7))); g = rng.uniform(.85, 1.12); up = V((rng.gauss(0, 1), rng.gauss(0, 1), .4)); dd = d + V((0, 0, .45)); cell = rng.randrange(4); cen = V((bx * .6, by * .6, bz * .3))
+                th = rng.uniform(0, 6.283); el = math.asin(rng.uniform(-.25, 1)); d = V((math.cos(th) * math.cos(el), math.sin(th) * math.cos(el), math.sin(el))); c = V((bx, by, bz)); p = c + V((d.x, d.y, d.z * .8)) * r * rng.uniform(.15, .5); p.z = max(p.z, -.02); s_ = r * rng.uniform(.72, .95) * sz
+                ao = lambda q, c=c, r=r: min(1, max(.52, .48 + .55 * (q - c).length / r)) * (.72 + .28 * min(1, max(0, q.z) / (zt * .7))); g = rng.uniform(.85, 1.12); up = V((rng.gauss(0, 1), rng.gauss(0, 1), .4)); dd = d + V((0, 0, .45)); cell = rng.randrange(4); cen = V((bx * .6, by * .6, bz * .3))
                 C.card(p, dd, up, s_, s_, cell, 2, cen, ao, -.1, (1, 1, 1), .85, (g, g, g * .95))
                 if i % 3 == 0: L1.card(p, dd, up, s_ * 1.5, s_ * 1.4, cell, 2, cen, ao, 0, (1, 1, 1), .85, (g, g, g * .95))
             for i in range(n // 3):   # юбка у земли, чтобы куст не висел
                 a = rng.uniform(0, 6.283); o = V((math.cos(a), math.sin(a), 0)); p = V((bx, by, -.10)) + o * r * rng.uniform(.25, .75); s_ = r * rng.uniform(.75, .95) * sz; g = rng.uniform(.8, 1.0)
-                C.card(p, o * .55 + V((0, 0, 1)), o + V((rng.gauss(0, .4), rng.gauss(0, .4), 0)), s_ * 1.1, s_, rng.randrange(4), 2, V((bx * .6, by * .6, -.3)), lambda q: min(1, .35 + .6 * max(0, q.z) / (zt * .6)), .1, (1, 1, 1), .85, (g, g, g))
-                if i % 2 == 0: L1.card(p, o * .5 + V((0, 0, 1)), o, s_ * 1.6, s_ * 1.2, rng.randrange(4), 2, V((bx * .6, by * .6, -.3)), lambda q: min(1, .35 + .6 * max(0, q.z) / (zt * .6)))
+                C.card(p, o * .55 + V((0, 0, 1)), o + V((rng.gauss(0, .4), rng.gauss(0, .4), 0)), s_ * 1.1, s_, rng.randrange(4), 2, V((bx * .6, by * .6, -.3)), lambda q: min(1, .55 + .45 * max(0, q.z) / (zt * .6)), .1, (1, 1, 1), .85, (g, g, g))
+                if i % 2 == 0: L1.card(p, o * .5 + V((0, 0, 1)), o, s_ * 1.6, s_ * 1.2, rng.randrange(4), 2, V((bx * .6, by * .6, -.3)), lambda q: min(1, .55 + .45 * max(0, q.z) / (zt * .6)))
         export(name, [C.obj()], 'plant', note, [L1.obj('f1')], tex=512, q=82)
-    bush('bush_a', 3, leaves((.05, .10, .025), (.30, .36, .12), .17, .06, 7), [(0, 0, .32, .72), (.62, .15, .22, .52), (-.5, .35, .25, .55), (.1, -.5, .2, .48)], 42, 1.0, 'Куст мастикового дерева.')
-    bush('bush_b', 9, leaves((.07, .13, .045), (.36, .42, .20), .20, .042, 6, ((.55, .035, .11), (.85, .20, .30))), [(0, 0, .75, .72), (.45, .25, .45, .58), (-.45, .1, .42, .60), (.05, -.42, .38, .55)], 40, 1.05, 'Цветущий олеандр.')
+    bush('bush_a', 3, leaves((.085, .155, .040), (.36, .43, .15), .17, .06, 7), [(0, 0, .32, .72), (.62, .15, .22, .52), (-.5, .35, .25, .55), (.1, -.5, .2, .48)], 42, 1.0, 'Куст мастикового дерева.')
+    bush('bush_b', 9, leaves((.10, .175, .06), (.40, .47, .22), .20, .042, 6, ((.55, .035, .11), (.85, .20, .30))), [(0, 0, .75, .72), (.45, .25, .45, .58), (-.45, .1, .42, .60), (.05, -.42, .38, .55)], 40, 1.05, 'Цветущий олеандр.')
 
 if 'grass' in only:
     reset(); rng = R_(8); vs = []; fs = []; c = []; ns = []; m = mat('foliage_grass', (1, 1, 1), 0, .85, double=True, spec=.2)
