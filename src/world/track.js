@@ -125,9 +125,9 @@ export class Track {
     } else {
       const t = -v - EDGE, ditch = -0.3 * smooth(0, 0.7, t) * smooth(2.2, 1.2, t);
       const ct = clamp((t - 1.3) / p.cw), c = lerp(ct * ct * (3 - 2 * ct), 1 - (1 - ct) * (1 - ct), 0.5) * p.cut;
-      const u = Math.max(0, t - 1.3 - p.cw * 0.7), far = u / (1 + u / 420);
+      const u = Math.max(0, t - 1.3 - p.cw * 0.7), uc = 135 + 75 * noise2(s / 190, this.seed + 34.4), tt = u / uc, far = uc * 1.12 * tt / (1 + tt * tt);
       y = edgeY + ditch + c + far * p.sl + smooth(2, 90, t) * p.amp * (fbm(x / 95, z / 95, 4) * 1.6 + 0.35 * (ridged(x / 160, z / 160, 3) - 0.4) * smooth(40, 200, t) * 4);
-      y += smooth(120, 620, t) * (0.35 + 0.65 * p.rock) * 190 * (ridged(x / 520 + 3, z / 520, 4) - 0.42); // дальние вершины
+      y += smooth(260, 760, t) * (15 + 330 * Math.max(0, ridged(x / 780 + 3, z / 780, 5) - 0.36)); // дальние вершины
       y += smooth(1.6, 5, t) * (p.rock * 2.6 * (ridged(x / 8.5, z / 8.5 + y * 0.05, 3) - 0.5) + 0.8 * fbm(x / 11, z / 11, 3)) * lerp(1, 0.55, smooth(10, 60, t));
     }
     if (p.valley > 0) {
@@ -137,7 +137,7 @@ export class Track {
     }
     if (p.cover >= 0 && covered) {
       const c = p.cover, up = smooth(0, 46, c);
-      const top = ry + 9.4 + up * (13 + 9 * fbm(x / 40, z / 40, 3)) + up * Math.max(0, -v) * 0.5 + 1.2 * fbm(x / 9, z / 9, 2) * smooth(0, 8, c);
+      const top = ry + 9.4 + up * (13 + 9 * fbm(x / 40, z / 40, 3)) + up * clamp(-v, 0, 40) * 0.5 + 1.2 * fbm(x / 9, z / 9, 2) * smooth(0, 8, c);
       const D = smooth(10, 14 + 26 + 10 * noise2(s / 30, 3.3), v), cov = lerp(top, Math.min(y, top), D);
       const g = Math.max(smooth(15.5, 11.5, a), up);
       y = lerp(y, Math.max(cov, y), g);

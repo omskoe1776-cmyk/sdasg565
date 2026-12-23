@@ -26,6 +26,6 @@ for (const k of [0, 0.35, 0.6, 0.8, 1]) {
     while (!r.over && r.time < 600) { r.update(dt, b.step(dt, c, r)); sp += c.V; n++; for (const e of r.events) { if (e.type === 'crash') cr++; if (e.type === 'headon' || e.type === 'rear') hd++; if (e.type === 'bank') bk++; } r.events.length = 0; if (!isFinite(c.x)) throw 'NaN'; }
     T.push(r.time); S.push(r.score); D.push(r.dist); H.push(r.drift / r.time); N.push(r.near); A.push(r.bestDrift * 57.3);
   }
-  const m = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+  const m = (a) => a.sort((x, y) => x - y)[a.length >> 1]; m(T);
   console.log(`бот ${k}: время ${T[0].toFixed(0)}..${m(T).toFixed(0)}..${T.at(-1).toFixed(0)} с, очки ~${m(S)}, путь ~${m(D).toFixed(0)} м, v ${(sp / n * 3.6).toFixed(0)} км/ч, в заносе ${(m(H) * 100).toFixed(0)}%, угол макс ${m(A).toFixed(0)}°, на заезд: ударов ${(cr / 16).toFixed(1)}, ДТП ${(hd / 16).toFixed(1)}, связок ${(bk / 16).toFixed(1)}, впритирку ${m(N)}`);
 }

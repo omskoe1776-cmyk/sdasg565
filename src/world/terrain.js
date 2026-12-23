@@ -5,7 +5,7 @@ import { CHUNK } from './track.js';
 import { smooth, clamp } from './noise.js';
 
 const cols = (near) => {
-  const L = near ? [7.7, 8.6, 9.4, 10.2, 11, 12, 13, 14.2, 15.5, 17, 19, 21.5, 24.5, 28, 32, 37, 43, 50, 59, 70, 84, 102, 125, 155, 195, 250, 320, 400, 490, 600, 740, 900, 1150, 1500, 2100, 3000] : [7.7, 9.4, 11, 13, 15.5, 19, 24.5, 32, 43, 59, 84, 125, 195, 290, 400, 540, 700, 900, 1300, 2000, 3000];
+  const L = near ? [7.7, 8.6, 9.4, 10.2, 11, 12, 13, 14.2, 15.5, 17, 19, 21.5, 24.5, 28, 32, 37, 43, 50, 59, 70, 84, 102, 125, 155, 195, 250, 320, 400, 490, 600, 740, 900, 1150, 1500, 2100, 3000] : [7.7, 9.4, 11, 13, 15.5, 19, 24.5, 32, 43, 59, 84, 125, 195, 250, 320, 400, 490, 600, 740, 900, 1150, 1500, 2100, 3000];
   const R = near ? [7.7, 8.5, 9.4, 10.4, 11.5, 12.8, 14.2, 15.8, 17.5, 19.4, 21.5, 24, 27, 30.5, 34.5, 39, 44, 50, 57, 65, 75, 88, 105, 130, 170, 240] : [7.7, 9.4, 11.5, 14.2, 17.5, 21.5, 27, 34.5, 44, 57, 75, 105, 170, 240];
   return [...L.map((v) => -v).reverse(), 0, ...R];
 };
@@ -66,6 +66,7 @@ vec3 nm(vec3 t,float k){ vec2 q=(t.xy*2.-1.)*k; return vec3(q,1.); }`)
  float wx=A.x/(A.x+A.z+1e-4); vec3 rc=mix(texture(tRc,uz).rgb,texture(tRc,ux).rgb,wx), r2=mix(texture(tSc,uz*2.7+.3).rgb,texture(tSc,ux*2.7+.3).rgb,wx);
  vec3 rnx=texture(tRn,ux).rgb, rnz=texture(tRn,uz).rgb, snx=texture(tSn,ux*2.7+.3).rgb, snz=texture(tSn,uz*2.7+.3).rgb;
  float sk=smoothstep(.35,.75,fbm2(vec2(wp.x+wp.z,wp.y*2.2)/26.+9.));
+ { float fk=smoothstep(90.,420.,dist); vec3 fa=mix(texture(tRc,uz*.17).rgb,texture(tRc,ux*.17).rgb,wx); rc=mix(rc,fa,fk*.8); r2=mix(r2,fa,fk*.85); }
  float rl=dot(rc,vec3(.33)), sl=dot(r2,vec3(.33));
  vec3 rock=mix(rc*vec3(1.22,1.1,.93),r2*vec3(1.2,1.16,1.12),sk*.75); rock*=mix(vec3(1.),vec3(1.12,.93,.74),smoothstep(.4,.75,m1)*.8);
  rock*=.82+.4*vn(vec2(wp.y*.9+m2*3.,m1*4.)); // горизонтальные пласты
@@ -79,6 +80,7 @@ vec3 nm(vec3 t,float k){ vec2 q=(t.xy*2.-1.)*k; return vec3(q,1.); }`)
  float wr=smoothstep(.80,.66,slope+(rh-.5)*-.18), wd=max(smoothstep(.93,.80,slope),smoothstep(.55,.72,m2)*.75); wd=max(wd,smoothstep(11.5,8.,abs(vDat.y)+m3*2.));
  wd=max(wd,sh); wd=smoothstep(.3,.7,wd+(dn.b-gn.b)*.35);
  vec3 col=mix(gc,dc,wd); col=mix(col,vec3(.62,.55,.43)*(.7+.5*dc.g),sh*.7*(1.-wr)); col=mix(col,rock,wr);
+ float gv_=fbm2(wp.xz/11.+31.)*.55+vn(wp.xz/3.1)*.3+vn(wp.xz/1.3)*.15; float scr=smoothstep(.50,.57,gv_+(m1-.5)*.35)*(1.-wr)*(1.-sh)*smoothstep(35.,130.,dist)*smoothstep(12.,20.,abs(vDat.y)); col=mix(col,mix(vec3(.075,.095,.035),vec3(.13,.125,.045),vn(wp.xz/2.)),scr*.88);
  float wet=smoothstep(1.3,.1,wp.y+m2*.8); col*=1.-.55*wet;
  diffuseColor.rgb=pow(col,vec3(1.08))*.92;
  vec3 gt=mix(nm(gn,.9),nm(dn,1.),wd); vec3 nG=normalize(vec3(gt.x*nearK+N.x/max(N.y,.2),1.,-gt.y*nearK+N.z/max(N.y,.2)));

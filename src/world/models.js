@@ -36,7 +36,7 @@ function unpack(a) { // квантованные атрибуты → float, ц�
 export function propMaterial(src, far, height) {
   const fol = /foliage|leaf|grass/i.test(src.name), m = src.clone(); m.userData.far = far;
   if (fol) { m.side = THREE.DoubleSide; m.alphaTest = m.alphaTest || (m.map ? 0.42 : 0); m.transparent = false; m.alphaToCoverage = false; m.roughness = Math.max(m.roughness, 0.75); m.metalness = 0; }
-  m.envMapIntensity = 1;
+  if (/cliff/i.test(src.name)) m.side = THREE.DoubleSide;
   m.onBeforeCompile = (sh) => {
     attach(sh); sh.uniforms.uFar = { value: far };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFar,uTime,uWind; uniform vec3 uCam;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -44,8 +44,9 @@ export function propMaterial(src, far, height) {
  vec3 io=instanceMatrix[3].xyz; float idd=distance(io.xz,uCam.xz); transformed*=1.-smoothstep(uFar*.86,uFar,idd);
  ${fol ? `{ float hh=clamp(position.y/${height.toFixed(2)},0.,1.); float ph=io.x*.31+io.z*.27; float gu=sin(uTime*.7+ph*.2)*.5+.5; vec2 sw=vec2(sin(uTime*1.3+ph),cos(uTime*1.05+ph*1.3))*(.35+.65*gu)*hh*hh*${Math.min(0.35, height * 0.028).toFixed(3)}; vec3 fl=sin(uTime*vec3(4.1,5.3,4.7)+position.yzx*5.+ph)*${Math.min(0.035, height * 0.012).toFixed(3)}*hh; transformed+=(vec3(sw.x,0.,sw.y)+fl)*uWind; }` : ''}
 #endif`);
+    if (fol && m.map) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '{ vec2 tx=vMapUv*vec2(textureSize(map,0)); float ml=.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))+1e-6); diffuseColor.a*=1.+clamp(ml,0.,6.)*.28; }\n#include <alphatest_fragment>');
     if (fol) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunC;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
- { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.45)*uSunC*(.05+.30*tr)*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
+ { vec3 rd=normalize(vFogW-uCam); float tr=pow(max(dot(rd,normalize(uSun)),0.),3.); float front=dot(normal,(viewMatrix*vec4(uSun,0.)).xyz); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.95,1.12,.42)*uSunC*(.035+.17*tr)*smoothstep(-.2,.06,uSun.y)*(1.-.5*clamp(front,0.,1.)); }`);
   };
   m.customProgramCacheKey = () => `prop${fol}${far}${height.toFixed(2)}`;
   return m;

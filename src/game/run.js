@@ -32,7 +32,7 @@ export class Run {
   bump() { this.mult = Math.min(8, this.mult + 1); }
   bank() {
     if (this.chain < 60) { this.chain = 0; this.mult = 1; return; }
-    const pts = Math.round(this.chain * this.mult), gain = 0.23 * (1 - Math.exp(-pts / 2600));
+    const pts = Math.round(this.chain * this.mult), gain = 0.27 * (1 - Math.exp(-pts / 2000));
     this.score += pts; this.sun = Math.min(1, this.sun + gain); this.best = Math.max(this.best, pts);
     this.emit('bank', { pts, gain, mult: this.mult }); this.chain = 0; this.mult = 1; this.driftSeg = 0;
   }
@@ -46,7 +46,7 @@ export class Run {
     c.update(dt, inp); this.traffic.update(dt, c.s);
     const drifting = c.drift && c.slip > 0.17 && c.V > 12;
     // солнце садится всё быстрее; пока держишь занос, оно почти стоит
-    const rate = (1 / 50) * (1 + this.time / 95);
+    const rate = (1 / 95) * (1 + this.time / 150);
     this.sun -= rate * (drifting ? 0.35 : 1) * dt;
     if (drifting) {
       const d = Math.sign(c.beta);
@@ -54,7 +54,7 @@ export class Run {
       const p = (c.slip * 57.3) * c.V * dt * 0.42; this.chain += p; this.driftSeg += p; this.drift += dt; this.bestDrift = Math.max(this.bestDrift, c.slip);
       this.chainT = 1.5;
     } else if (this.chain > 0) { this.chainT -= dt; if (this.chainT <= 0) this.bank(); }
-    if (c.hit) { if (c.hit > 5.5) this.fail('crash', 0.05 + Math.min(0.06, c.hit * 0.005)); else if (this.chain) this.fail('tap', 0.02); }
+    if (c.hit) { if (c.hit > 5.5) this.fail('crash', 0.035 + Math.min(0.04, c.hit * 0.004)); else if (this.chain) this.fail('tap', 0.02); }
     for (const t of this.traffic.list) {
       const ds = Math.abs(t.s - c.s), dv = Math.abs(t.v - c.v);
       if (ds > 14) continue;
@@ -64,7 +64,7 @@ export class Run {
         const side = Math.sign(c.v - t.v) || 1;
         t.dead = 0.01; t.offV = -side * rel * 0.14; t.yawV = side * rel * 0.05 * (this.traffic.r() < 0.5 ? 1 : 1.5); t.V = head ? t.V * 0.2 : t.V + rel * 0.5; if (head) t.dirS = 1;
         c.V = Math.max(8, c.V * (head ? 0.42 : 0.62)); c.dir += -side * 0.12; c.drift = false; c.yaw = c.dir; c.beta = 0;
-        this.inv = 1.2; this.fail(head ? 'headon' : 'rear', head ? 0.2 : 0.1); this.emit('impact', { rel });
+        this.inv = 1.2; this.fail(head ? 'headon' : 'rear', head ? 0.13 : 0.07); this.emit('impact', { rel });
       } else if (!t.near && !t.dead && ds < hl && dv < hw + 1.25) { t.near = true; t.nearD = dv - hw; }
       else if (t.near === true && !t.dead && ds > hl) {
         t.near = 2; this.near++; this.chain += 130; this.chainT = Math.max(this.chainT, 1.5); this.bump(); this.sun = Math.min(1, this.sun + 0.012);

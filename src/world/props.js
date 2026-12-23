@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CHUNK } from './track.js';
 import { rng, noise2, lerp, clamp, smooth } from './noise.js';
 import { propMaterial } from './models.js';
-const LOD = { grass: [38, 78, 0], bush: [45, 190, 1], agave: [45, 150, 1], tree: [85, 800, 2], rock: [60, 330, 1], cliff: [150, 900, 2], rail: [60, 330, 1], sign: [90, 420, 1], build: [160, 950, 2], pole: [90, 700, 2] };
+const LOD = { grass: [13, 74, 0], bush: [38, 190, 1], agave: [24, 150, 1], tree: [48, 800, 2], rock: [32, 330, 1], cliff: [80, 900, 2], rail: [60, 330, 1], sign: [90, 420, 1], build: [160, 950, 2], pole: [90, 700, 2] };
 const kindOf = (k) => /grass/.test(k) ? 'grass' : /bush/.test(k) ? 'bush' : /agave/.test(k) ? 'agave' : /pine|cypress/.test(k) ? 'tree' : /^rock/.test(k) ? 'rock' : /cliff/.test(k) ? 'cliff' : /guard|wall/.test(k) ? 'rail' : /sign/.test(k) ? 'sign' : /pole|lamp/.test(k) ? 'pole' : 'build';
 export class Props {
   constructor(scene, track, models, q) {
@@ -57,7 +57,7 @@ export class Props {
     for (let i = 0; i < 2; i++) if (r() < 0.4) add(r() < 0.5 ? 'sailboat' : 'fishing_boat', s0 + r() * CHUNK, 110 + r() * 130, { y: 0.02, minY: -1, tv: 0.2 });
     // --- скальные бока и камни
     const p0 = T.params(s0 + 30), rock = p0.rock;
-    if (F.cliff.length && !via) for (let i = 0; i < 5; i++) if (r() < rock * 0.75) { const s = s0 + r() * CHUNK, left = r() < 0.5, v = left ? -15 - r() * 26 : 16 + r() * 14; T.frame(s, f); add(pick(F.cliff), s, v, { ry: left ? f.h - Math.PI / 2 + (r() - 0.5) * 0.7 : f.h + Math.PI / 2 * -1 + Math.PI + (r() - 0.5) * 0.7, sc: 0.7 + r() * 0.8, sink: 2.2 + r() * 1.5, tv: 0.2 }); }
+    if (F.cliff.length && !via && !tun && rock > 0.45) for (let s = s0 + 6; s < s0 + CHUNK; s += 10.5) { const g = noise2(s / 46, 61); if (g < -0.12) continue; T.frame(s, f); const sc = 0.75 + 0.3 * r(), top = T.ground(s, -21), y = Math.min(top - 11.6 * sc, T.ground(s, -9) - 1.2); add(pick(F.cliff), s, -13.2 - r() * 1.6, { ry: f.h + Math.PI + (r() - 0.5) * 0.35, sc, y, tv: 0.12 }); }
     for (let i = 0; i < 26; i++) { const s = s0 + r() * CHUNK, big = r() < 0.3; let v = r() < 0.6 ? -9.6 - r() * r() * 34 : 10 + r() * 46; if (deep(s)) v = v < 0 ? v - 25 : v; const g = noise2(s / 15, v / 11 + 70); if (g < 0.05 - rock * 0.35) continue; const sc = big ? 0.8 + r() * 1.3 : 0.18 + r() * 0.5; add(pick(F.rock), s, v, { sc, sink: 0.22 * sc, pitch: (r() - 0.5) * 0.4, roll: (r() - 0.5) * 0.4, sy: 0.75 + r() * 0.5 }); }
     if (tun) return out;
     // --- деревья рощами
