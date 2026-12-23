@@ -125,7 +125,7 @@ def lamps_rear(B, G, M, loops, gar):
 
 def plate(B, M, loc, sg, text='SUN 085'):
     B.add(rbox('pl', (.40, .008, .105), loc, M['plate'], .003, 1)); B.add(rbox('plb', (.414, .006, .119), (loc[0], loc[1] - sg * .003, loc[2]), M['trim'], .003, 1))
-    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = .098; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 2; cu.space_character = 1.12
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = .098; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 1; cu.space_character = 1.12
     t = link(bpy.data.objects.new('t', cu)); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(t.evaluated_get(dg)); bpy.data.objects.remove(t)
     me.materials.clear(); me.materials.append(M['trim']); o = link(bpy.data.objects.new('tx', me))
     xform(o, Matrix.Translation((loc[0], loc[1] + sg * .0052, loc[2] - .003)) @ Matrix.Rotation(math.pi if sg > 0 else 0, 4, 'Z') @ Matrix.Rotation(rad(90), 4, 'X') @ Matrix.Diagonal((.92, .92, 1, 1)))
@@ -190,12 +190,11 @@ def details(B, G, M, W, Z4, Z3):
         B.add(sweep('wa', [(-.007, 0), (.007, 0), (.004, .008), (-.004, .008)], [piv + V((0, 0, .018)), piv.lerp(mid, .3) + nn * .006, mid], M['trim'], up=nn))
         B.add(sweep('wb', [(-.0035, -.012), (.0035, -.012), (.006, .003), (0, .008), (-.006, .003)], [ws(x0 + (x1 - x0) * (.08 + .92 * i / 6) - .0, .035 + .02 * i / 6) + nn * .016 for i in range(7)], M['trim'], up=nn))
     # утиный хвост
+    zd = Z4(2.12) + .004
     pth = [V((x, 2.115 - .115 * (x / .74) ** 3, .955)) for x in (0, .18, .36, .52, .63)] + [V((.70, 2.055, .950)), V((.728, 1.99, .944))]
     sc = [1, 1, 1, .97, .9, .72, .35]
+    pth = pth[::-1]; sc = sc[::-1]   # от борта к центру: наружу = назад
     o = sweep('duck', [(-.085, -.012), (.055, -.030), (.066, .030), (.060, .040), (.048, .040), (-.01, .018)][::-1], pth, M['paint'], up=V((0, 0, 1)), scale=sc, caps=True, sharp=30)
-    # сторона: s = t×up = -Y при движении по +X -> зеркалим по Y
-    for v in o.data.vertices:
-        pass
     B.add(o, mirror=True)
     # антенна
     p = V((-.70, 1.75, .93)); B.add(tube('ant', [p, p + V((-.02, .06, .20)), p + V((-.05, .16, .52))], .0032, M['trim'], 5)); B.add(rbox('antb', (.03, .04, .018), p, M['trim'], .006, 2))
@@ -207,7 +206,7 @@ def details(B, G, M, W, Z4, Z3):
 
 def seat(M, loc, B, mir=False):
     def cush(size, l, rot=(0, 0, 0), m='interior', cr=0):
-        o = rbox('c', size, (0, 0, 0), M[m], min(size) * .33, 3); xform(o, Matrix.Translation(V(loc) + V(l)) @ Euler(rot).to_matrix().to_4x4()); B.add(o, mirror=mir)
+        o = rbox('c', size, (0, 0, 0), M[m], min(size) * .33, 2); xform(o, Matrix.Translation(V(loc) + V(l)) @ Euler(rot).to_matrix().to_4x4()); B.add(o, mirror=mir)
     t = rad(-17)
     cush((.40, .48, .13), (0, 0, 0), (rad(6), 0, 0)); cush((.08, .46, .16), (.20, 0, .03)); cush((.08, .46, .16), (-.20, 0, .03))
     cush((.40, .12, .58), (0, .30, .30), (t, 0, 0)); cush((.075, .16, .50), (.205, .265, .29), (t, 0, 0)); cush((.075, .16, .50), (-.205, .265, .29), (t, 0, 0))
@@ -334,6 +333,9 @@ def make_wheels(M, FA, RA, WR, track, builder=None, names=None):
     return [L, R, a, b]
 
 def finish(name, B, G, wheels, M, notes='', kind='car', ao=2048, lod=False):
+    import collections; cnt = collections.Counter()
+    for f, m_ in zip(B.f, B.m): cnt[B.mats[m_].name] += len(f) - 2
+    print('DBG body', dict(cnt), 'wheel', tris(wheels[:1]))
     body = B.build('body'); glass = G.build('body_glass')
     uniq = list({o.data.name: o for o in wheels}.values())
     smart_uv([body] + uniq, 60, .0015)

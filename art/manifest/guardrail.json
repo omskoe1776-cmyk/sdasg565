@@ -1,0 +1,15 @@
+{
+ "file": "guardrail.glb",
+ "tris": 824,
+ "size": [
+  0.305,
+  1.105,
+  4.0
+ ],
+ "kind": "barrier",
+ "notes": "Секция 4 м, стыкуется по Z с шагом step_z. Лицо к дороге = +X.",
+ "lod1": "guardrail_lod1.glb",
+ "lod1_tris": 205,
+ "step_z": 4,
+ "kb": 43
+}
