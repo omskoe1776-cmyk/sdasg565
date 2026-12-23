@@ -110,7 +110,7 @@ void main(){ vec3 d=normalize(vD); float a; vec3 c=skyCloud(d,0.,a);
   c=mix(c,low,smoothstep(hill+.015,hill-.015,d.y)); }
  if(uNight>.01 && d.y>-.02 && uEnv<.5){
   vec3 q=d*vec3(1.); vec2 g=vec2(atan(q.x,q.z)*cos(asin(q.y)*.98),asin(q.y))*70.; vec3 st=vec3(0.);
-  for(int k=0;k<2;k++){ vec2 G=g*(1.+float(k)*1.1)+float(k)*17.; vec2 i=floor(G); vec2 h=h22(i+3.); vec2 f=fract(G)-.2-.6*h; float hh=h21(i+9.), b=pow(hh,120.)*2.2+pow(hh,22.)*.16;
+  for(int k=0;k<2;k++){ vec2 G=g*(1.+float(k)*1.1)+float(k)*17.; vec2 i=floor(G); vec2 h=h22(i+3.); vec2 f=fract(G)-.2-.6*h; float hh=h21(i+9.), b=pow(hh,300.)*2.4+pow(hh,60.)*.10;
    float w=fwidth(G.x)+fwidth(G.y); w=clamp(w,.02,.5); float tw=.75+.25*sin(uTime*(2.+4.*h.x)+h.y*40.); st+=b*exp(-dot(f,f)/(w*w*.3))*tw*mix(vec3(1.,.82,.65),vec3(.7,.82,1.),h.x); }
   float mw=fbm2(g*.055+3.); float band=exp(-pow(dot(d,normalize(vec3(.75,.35,-.2)))*3.2,2.)); c+=vec3(.5,.62,1.)*band*mw*mw*.012*uNight;
   c+=st*uNight*uNight*.30*(1.-a)*smoothstep(.0,.22,d.y);
