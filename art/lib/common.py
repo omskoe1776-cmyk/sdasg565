@@ -347,6 +347,25 @@ def bake(objs, im, kind='AO', samples=64, margin=6, selected_from=None, dist=.6,
     return im
 
 
+def vert_ao(o, samples=48, dist=.8, k=(.35, 1.), skip=()):
+    """Запечь AO в COLOR_0 (умножая на имеющийся цвет). skip — материалы, которые не трогать."""
+    me = o.data; s = bpy.context.scene
+    a = me.color_attributes.new('AO', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = a
+    if not s.world: s.world = bpy.data.worlds.new('w')
+    s.world.light_settings.distance = dist; s.cycles.samples = samples; activate(o); bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    n = len(me.loops); t = np.empty(n * 4, np.float32); me.color_attributes['AO'].data.foreach_get('color', t); t = t.reshape(-1, 4)
+    t[:, :3] = k[0] + (k[1] - k[0]) * np.clip(t[:, :3], 0, 1)
+    sk = [i for i, m in enumerate(me.materials) if m.name.split('.')[0] in skip or m.name.startswith('foliage')]
+    if sk:
+        mi = np.empty(len(me.polygons), int); me.polygons.foreach_get('material_index', mi); lt = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_total', lt)
+        t[np.repeat(np.isin(mi, sk), lt), :3] = 1
+    c = me.color_attributes.get('Col')
+    if c:
+        u = np.empty(n * 4, np.float32); c.data.foreach_get('color', u); t *= u.reshape(-1, 4); me.color_attributes.remove(c)
+    t[:, 3] = 1; me.color_attributes['AO'].data.foreach_set('color', t.ravel()); me.color_attributes.active_color = me.color_attributes['AO']; me.color_attributes.render_color_index = 0
+    return o
+
+
 def pixels(im):
     a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a)
     return a.reshape(im.size[1], im.size[0], 4)
@@ -406,7 +425,7 @@ def tris(objs):
 
 def export(name, objs, kind='prop', notes='', lod1=None, tex=1024, q=82, colors=True, extra=None, tangents=False):
     """objs — корневые/все объекты модели; lod1 — список объектов упрощённой версии."""
-    def one(fn, obs):
+    def one(fn, obs, tex=tex, q=q):
         for x in list(bpy.context.selected_objects): x.select_set(False)
         for o in obs: o.select_set(True)
         raw = os.path.join(WORK, fn + '.raw.glb')
@@ -425,7 +444,7 @@ def export(name, objs, kind='prop', notes='', lod1=None, tex=1024, q=82, colors=
     t, out = one(name, objs)
     e = {'file': name + '.glb', 'tris': t, 'size': [round(float(sz[0]), 3), round(float(sz[2]), 3), round(float(sz[1]), 3)], 'kind': kind, 'notes': notes}
     if lod1:
-        tl, _ = one(name + '_lod1', lod1)
+        tl, _ = one(name + '_lod1', lod1, max(64, tex // 2), 74)   # LOD: текстуры вдвое меньше
         e['lod1'] = name + '_lod1.glb'; e['lod1_tris'] = tl
     if extra: e.update(extra)
     e['kb'] = round(os.path.getsize(out) / 1024)
