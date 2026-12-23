@@ -19,13 +19,13 @@ def pine(name, seed, H, lean, crown_r, tiers):
     reset(); rng = R_(seed)
     im = render_atlas('pine_needles', [needles] * 4, 1024, 2); fm = foliage_mat('foliage_pine', im)
     bc, bn = bark_img('bark_pine', 512, (.035, .018, .012), (.25, .125, .075)); bm_ = tex_mat(mat('bark', (1, 1, 1), 0, .9), bc, bn)
-    B = Builder(); hc = H * .62
+    B = Builder(); hc = H * .60
     path = smooth_path([(0, 0, -.35), (lean * .02, .02, H * .12), (lean * .30, .10, H * .34), (lean * .75, -.06, H * .52), (lean * 1.0, .05, hc)], 5)
-    n = len(path); r0 = H * .030
+    n = len(path); r0 = H * .046
     rad_ = [r0 * (1.75 if i == 0 else 1.35 if i == 1 else 1.12 if i == 2 else 1) * (1 - .42 * i / n) for i in range(n)]
     aof = lambda p: .55 + .45 * min(1, max(0, p.z) / .7) if p.z < 1 else max(.42, 1 - max(0, p.z - hc) * .22)
     B.add(limb('trunk', path, rad_, bm_, 12, 1.1, aof, .16, seed))
-    top = path[-1]; C = Cards(fm); clumps = []; hh = crown_r * .50; low = top + V((lean * .1, 0, H * .125))
+    top = path[-1]; C = Cards(fm); clumps = []; hh = crown_r * .40; low = top + V((lean * .1, 0, H * .125))
     # купол: подушки по спирали, край ниже и мельче, середина закрыта
     N = 21
     for i in range(N):
@@ -56,5 +56,5 @@ def pine(name, seed, H, lean, crown_r, tiers):
     tr = B.build('trunk'); fo = C.obj()
     t1 = tr.copy(); t1.data = tr.data.copy(); link(t1); m = t1.modifiers.new('d', 'DECIMATE'); m.ratio = .28; apply_all(t1); f1 = L1.obj('foliage1')
     export(name, [tr, fo], 'tree', 'Зонтичная сосна. foliage* качать ветром.', [t1, f1], tex=1024, q=60, extra={'trunk_radius': round(r0, 2)})
-pine('pine_umbrella_a', 4, 9.0, .9, 3.3, 36)
-pine('pine_umbrella_b', 11, 6.8, -1.5, 2.7, 34)
+pine('pine_umbrella_a', 4, 9.0, .9, 4.7, 42)
+pine('pine_umbrella_b', 11, 6.8, -1.3, 3.9, 40)

@@ -6,8 +6,8 @@ def car_mats(paint, paint2, rim=(.62, .60, .56)):
                 glass=mat('glass', (.012, .018, .02), 0, .04, alpha=.52, spec=.7), trim=mat('trim', (.018, .018, .019), 0, .55),
                 chrome=mat('chrome', (.78, .77, .75), 1, .16), rubber=mat('rubber', (.017, .016, .016), 0, .82),
                 rim=mat('rim', rim, .9, .30), interior=mat('interior', (.045, .034, .028), 0, .8),
-                light_head=mat('light_head', (.86, .87, .84), .0, .12), light_tail=mat('light_tail', (.42, .008, .006), 0, .14, coat=.6),
-                lens_amber=mat('lens_amber', (.75, .20, .01), 0, .16, coat=.6), plate=mat('plate', (.80, .79, .74), 0, .4))
+                light_head=mat('light_head', (.86, .87, .84), .0, .12), light_tail=mat('light_tail', (.30, .006, .005), 0, .12, coat=.7), lens_red=mat('lens_red', (.105, .003, .004), 0, .16, coat=.7),
+                lens_amber=mat('lens_amber', (.52, .115, .006), 0, .16, coat=.6), plate=mat('plate', (.80, .79, .74), 0, .4))
 
 def bucket(chain, depth, m, inset=.002):
     """Короб внутрь по контуру + дно."""
@@ -109,13 +109,18 @@ def edge_y(chain, zsel):
 def lamps_rear(B, G, M, loops, gar):
     from carbody import strip
     ch = loops[0][0]; P = [p for p, n in ch]; x0, x1 = min(p.x for p in P) + .008, max(p.x for p in P) - .010; z0, z1 = min(p.z for p in P) + .010, max(p.z for p in P) - .012
-    e0, e1 = edge_y(ch, 0), edge_y(ch, 1); yf = lambda x: min(e0(x), e1(x)) - .010
-    B.add(bucket(ch, .03, M['trim']), mirror=True)
-    cs = [x0, x0 + (x1 - x0) * .40, x0 + (x1 - x0) * .81, x1]; gp = .0045
-    B.add(cell(cs[0] + gp, cs[1] - gp, z0 + (z1 - z0) * .34, z1, yf, M['light_tail'], 6), mirror=True)
-    B.add(cell(cs[0] + gp, cs[1] - gp, z0, z0 + (z1 - z0) * .30, yf, M['light_head'], 3), mirror=True)
-    B.add(cell(cs[1] + gp, cs[2] - gp, z0, z1, yf, M['light_tail'], 9), mirror=True)
-    B.add(cell(cs[2] + gp, cs[3] - gp * .5, z0, z1, yf, M['lens_amber'], 9), mirror=True)
+    e0, e1 = edge_y(ch, 0), edge_y(ch, 1); yf = lambda x: min(e0(x), e1(x)) - .022; H = z1 - z0
+    B.add(bucket(ch, .05, M['trim']), mirror=True)
+    cs = [x0, x0 + (x1 - x0) * .40, x0 + (x1 - x0) * .81, x1]; gp = .005; R_ = M.get('lens_red', M['light_tail'])
+    # тёмные ребристые стёкла в глубине, поверх круглые линзы ламп (только они light_tail)
+    for a, b, k0, k1, m, n in ((0, 1, .34, 1, R_, 5), (0, 1, 0, .29, M['light_head'], 3), (1, 2, 0, 1, R_, 8), (2, 3, 0, 1, M['lens_amber'], 8)):
+        B.add(cell(cs[a] + gp, cs[b] - gp, z0 + H * k0, z0 + H * k1, yf, m, n, 4, .009), mirror=True)
+    for a, zc, r in ((0, z0 + H * .67, H * .27), (1, z0 + H * .5, min(H * .40, (cs[2] - cs[1]) * .42))):
+        x = (cs[a] + cs[a + 1]) / 2; y = yf(x); f = lambda pr: [(r * q, y + h) for q, h in pr]
+        o = lathe('rr', f([(1.14, -.004), (1.14, .016), (1.09, .020), (1.0, .017), (.98, .004)]), 24, M['chrome'], 'Y', (x, 0, zc), sharp=40); recalc(o); B.add(o, mirror=True)
+        o = lathe('rl', f([(0, .022), (.24, .021), (.30, .014), (.36, .020), (.54, .018), (.60, .011), (.66, .016), (.86, .013), (1.0, .005)]), 24, M['light_tail'], 'Y', (x, 0, zc), sharp=30); recalc(o); B.add(o, mirror=True)
+    for c in cs[1:3]: B.add(rbox('fin', (.007, .030, H), (c, yf(c) + .004, (z0 + z1) / 2), M['trim'], .002, 1), mirror=True)
+    B.add(rbox('fin', (cs[1] - cs[0], .026, .007), ((cs[0] + cs[1]) / 2, yf((cs[0] + cs[1]) / 2) + .003, z0 + H * .315), M['trim'], .002, 1), mirror=True)
     B.add(strip('lb', ch, True, [(-.002, .001), (.002, .005), (.009, .003), (.010, -.014), (-.002, -.012)], M['trim']), mirror=True)
     ch = gar[0][0]; e0, e1 = edge_y(ch, 0), edge_y(ch, 1); yg = lambda x: min(e0(x), e1(x)) - .016
     x1 = max(p.x for p, n in ch)
@@ -150,9 +155,15 @@ def bumpers(B, M, nose, tail, mats=('paint', 'trim')):
     for i in range(3):
         o = sweep('int', [(-.02, -.004), (.006, -.004), (.006, .004), (-.02, .006)], [V((x, nose(x, 1) - .004, .212 + i * .028)) for x in (0, .13, .26, .38)], M['trim']); B.add(o, mirror=True)
     round_lamp(B, M, .50, nose(.5, 1) - .012, .238, .034, ring='trim')
-    # выхлоп
-    for x in (.42, .482):
-        o = lathe('ex', [(.019, 1.96), (.023, 1.96), (.023, 2.070), (.021, 2.076), (.019, 2.070), (.019, 2.03), (.0, 2.03)], 14, M['chrome'], 'Y', (x, 0, .272)); recalc(o); B.add(o)
+    # нижний фартук с диффузором, сквозь него выходит сдвоенный выхлоп
+    ap = [V((p.x * .97, p.y - .030, .292)) for p in r if p.y > 1.93]
+    o = sweep('apr', [(-.16, -.075), (-.03, -.070), (-.006, -.050), (.008, .035), (-.05, .06), (-.16, .06)], ap, M['trim'], sharp=30); B.add(o, mirror=True)
+    for x in (.07, .20): B.add(rbox('df', (.010, .15, .055), (x, tail(x, 2) - .085, .212), M['trim'], .002, 1), mirror=True)
+    ye = tail(.46, 2)
+    o = rbox('exb', (.178, .05, .082), (.452, ye - .040, .262), M['trim'], .020, 3); B.add(o)
+    for x in (.412, .492):
+        o = lathe('ex', [(.027, ye - .25), (.032, ye - .25), (.032, ye + .014), (.0335, ye + .020), (.031, ye + .024), (.027, ye + .020), (.026, ye - .06), (0, ye - .06)], 20, M['chrome'], 'Y', (x, 0, .262), sharp=40); recalc(o); B.add(o)
+        o = lathe('exi', [(.0262, ye + .004), (.0258, ye - .05), (0, ye - .052)], 16, M['trim'], 'Y', (x, 0, .262)); o.data.flip_normals() if o.data.polygons[-1].normal.y < 0 else None; B.add(o)
 
 def on_side(W, y, z, out=0): return V((W(y) + out, y, z))
 

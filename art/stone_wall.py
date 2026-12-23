@@ -21,7 +21,7 @@ for sx in (-1, 1):
         z += h; row += 1
 ys = [-2, -1.36, -.70, .02, .66, 1.31, 2]
 for a, b in zip(ys, ys[1:]): B.add(stone((rng.uniform(-.008, .008), (a + b) / 2, H + .05), (T + .10, b - a - .012, .115), rng.random() * 50))
-B.add(rbox('mortar', (T - .06, L, H + .16), (0, 0, H / 2 - .06), None, 0))
+B.add(rbox('mortar', (T - .035, L, H + .15), (0, 0, H / 2 - .06), None, 0))
 hi = B.build('hi'); g = 64
 # low: профиль стены с мягким рельефом
 vs = []; ny = 24; pr = [(-T / 2 - .005, -.14), (-T / 2 - .005, .2), (-T / 2 - .005, .45), (-T / 2 - .005, H - .012), (-T / 2 - .055, H), (-T / 2 - .055, H + .085), (-T / 2 - .03, H + .108)]; pr = pr + [(-a, b) for a, b in reversed(pr)]
@@ -38,6 +38,6 @@ m = mat('stone_wall', (1, 1, 1), 0, .92, spec=.3); o.data.materials.clear(); o.d
 sz = 1024; col = new_image('sw_c', sz, srgb=True); nor = new_image('sw_n', sz, (.5, .5, 1, 1)); ao = new_image('sw_ao', sz)
 gnd = mesh_obj('gnd', [(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [(0, 1, 2, 3)], [mat('gg')])
 bake([o], col, 'DIFFUSE', 8, 6, [hi], ext=.05, pass_filter={'COLOR'}); bake([o], nor, 'NORMAL', 8, 6, [hi], ext=.05); bake([o], ao, 'AO', 64, 6, [hi], ext=.05, dist=.15)
-a, q = pixels(col), pixels(ao); a[..., :3] *= .30 + .70 * np.clip(q[..., :3], 0, 1); set_pixels(col, a); tex_mat(m, col, nor); bpy.data.objects.remove(gnd); bpy.data.objects.remove(hi)
+a, q = pixels(col), pixels(ao); a[..., :3] *= .66 + .34 * np.clip(q[..., :3], 0, 1) ** .7; set_pixels(col, a); tex_mat(m, col, nor); bpy.data.objects.remove(gnd); bpy.data.objects.remove(hi)
 l1 = o.copy(); l1.data = o.data.copy(); link(l1); d = l1.modifiers.new('d', 'DECIMATE'); d.ratio = .12; apply_all(l1)
 export('stone_wall', [o], 'barrier', 'Секция 4 м, стыкуется по Z с шагом step_z.', [l1], tex=1024, colors=False, extra={'step_z': 4})

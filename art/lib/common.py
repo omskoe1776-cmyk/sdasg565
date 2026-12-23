@@ -254,6 +254,7 @@ class Builder:
         co = co @ R.T + A[:3, 3]
         nr = nr @ np.linalg.inv(R)
         nr /= np.maximum(np.linalg.norm(nr, axis=1, keepdims=True), 1e-9)
+        if s.sym: co[np.abs(co[:, 0]) < 2.5e-3, 0] = 0   # торцы на оси точно в плоскость, иначе щель
         flip = np.linalg.det(R) < 0
         li = np.empty(nl, int); me.loops.foreach_get('vertex_index', li)
         if s.sym:
