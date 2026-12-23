@@ -43,7 +43,7 @@
  },
  "car_coupe": {
   "file": "car_coupe.glb",
-  "tris": 57927,
+  "tris": 61183,
   "size": [
    1.986,
    1.376,
@@ -52,12 +52,12 @@
   "kind": "car",
   "notes": "Герой: заднеприводное купе 80-х. База 2.54 м, радиус колеса 0.308 м.",
   "lod1": "car_coupe_lod1.glb",
-  "lod1_tris": 14014,
-  "kb": 844
+  "lod1_tris": 14730,
+  "kb": 891
  },
  "car_rally": {
   "file": "car_rally.glb",
-  "tris": 62929,
+  "tris": 66185,
   "size": [
    1.882,
    1.832,
@@ -66,8 +66,8 @@
   "kind": "car",
   "notes": "Раллийный хэтч: широкие арки, люстра, номер 27.",
   "lod1": "car_rally_lod1.glb",
-  "lod1_tris": 15106,
-  "kb": 784
+  "lod1_tris": 15821,
+  "kb": 831
  },
  "car_roadster": {
   "file": "car_roadster.glb",
@@ -290,33 +290,33 @@
  },
  "pine_umbrella_a": {
   "file": "pine_umbrella_a.glb",
-  "tris": 3116,
+  "tris": 3368,
   "size": [
-   7.902,
-   10.46,
-   7.729
+   11.583,
+   11.222,
+   11.131
   ],
   "kind": "tree",
   "notes": "Зонтичная сосна. foliage* качать ветром.",
   "lod1": "pine_umbrella_a_lod1.glb",
-  "lod1_tris": 953,
-  "trunk_radius": 0.27,
-  "kb": 414
+  "lod1_tris": 1037,
+  "trunk_radius": 0.41,
+  "kb": 423
  },
  "pine_umbrella_b": {
   "file": "pine_umbrella_b.glb",
-  "tris": 3032,
+  "tris": 3284,
   "size": [
-   6.466,
-   8.327,
-   6.507
+   9.508,
+   9.091,
+   9.428
   ],
   "kind": "tree",
   "notes": "Зонтичная сосна. foliage* качать ветром.",
   "lod1": "pine_umbrella_b_lod1.glb",
-  "lod1_tris": 952,
-  "trunk_radius": 0.2,
-  "kb": 411
+  "lod1_tris": 1037,
+  "trunk_radius": 0.31,
+  "kb": 420
  },
  "power_pole": {
   "file": "power_pole.glb",
@@ -437,15 +437,15 @@
   "tris": 1664,
   "size": [
    0.578,
-   1.03,
+   1.025,
    4.0
   ],
   "kind": "barrier",
   "notes": "Секция 4 м, стыкуется по Z с шагом step_z.",
   "lod1": "stone_wall_lod1.glb",
-  "lod1_tris": 199,
+  "lod1_tris": 198,
   "step_z": 4,
-  "kb": 168
+  "kb": 151
  },
  "traffic_bus": {
   "file": "traffic_bus.glb",
@@ -459,11 +459,11 @@
   "notes": "Трафик: рейсовый автобус 60-х.",
   "lod1": "traffic_bus_lod1.glb",
   "lod1_tris": 9080,
-  "kb": 509
+  "kb": 511
  },
  "traffic_hatch": {
   "file": "traffic_hatch.glb",
-  "tris": 32141,
+  "tris": 33069,
   "size": [
    1.776,
    1.564,
@@ -472,8 +472,8 @@
   "kind": "car",
   "notes": "Трафик: малолитражка с багажником. Перекрашивать paint.",
   "lod1": "traffic_hatch_lod1.glb",
-  "lod1_tris": 7720,
-  "kb": 484
+  "lod1_tris": 7924,
+  "kb": 495
  },
  "traffic_trike": {
   "file": "traffic_trike.glb",
@@ -487,7 +487,7 @@
   "notes": "Трафик: трёхколёсный грузовичок с фруктами. Переднее колесо wheel_F.",
   "lod1": "traffic_trike_lod1.glb",
   "lod1_tris": 6001,
-  "kb": 518
+  "kb": 520
  },
  "traffic_van": {
   "file": "traffic_van.glb",
@@ -500,8 +500,8 @@
   "kind": "car",
   "notes": "Трафик: фургон с доской на крыше. paint низ, paint2 верх.",
   "lod1": "traffic_van_lod1.glb",
-  "lod1_tris": 6238,
-  "kb": 411
+  "lod1_tris": 6237,
+  "kb": 412
  },
  "tunnel_portal": {
   "file": "tunnel_portal.glb",
