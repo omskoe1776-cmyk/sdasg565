@@ -2,13 +2,13 @@
  "file": "bush_b.glb",
  "tris": 424,
  "size": [
-  2.68,
-  1.915,
-  2.451
+  2.647,
+  1.88,
+  2.42
  ],
  "kind": "plant",
  "notes": "Цветущий олеандр.",
  "lod1": "bush_b_lod1.glb",
  "lod1_tris": 168,
- "kb": 80
+ "kb": 81
 }
