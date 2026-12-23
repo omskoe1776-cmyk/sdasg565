@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attach } from '../render/shared.js';
 
 export class Models {
   constructor() { this.l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); this.m = {}; }
   async load(onp) {
+    await MeshoptSimplifier.ready;
     this.man = await fetch('./models/manifest.json').then((r) => r.json()).catch(() => ({}));
     const jobs = []; for (const [k, v] of Object.entries(this.man)) { jobs.push([k, v.file, 0]); if (v.lod1) jobs.push([k, v.lod1, 1]); }
     let n = 0; await Promise.all(jobs.map(async ([k, f, l]) => {
@@ -27,6 +29,14 @@ export class Models {
       if (gs.some((g) => !g.attributes.uv)) gs.forEach((g) => { if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); });
       return { mat, geo: gs.length > 1 ? mergeGeometries(gs) : gs[0] }; });
   }
+}
+// грубая версия для дали: те же вершины, меньше треугольников
+export function coarse(g, k) {
+  const p = g.attributes.position, n = p.count, src = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i); if (src.length < 240) return g;
+  const [ix] = MeshoptSimplifier.simplify(src, p.array, 3, Math.floor(src.length * k / 3) * 3, 0.12, ['Permissive', 'Prune']); const o = new THREE.BufferGeometry();
+  const map = new Int32Array(n).fill(-1), I = new Uint32Array(ix.length); let c = 0; for (let i = 0; i < ix.length; i++) { if (map[ix[i]] < 0) map[ix[i]] = c++; I[i] = map[ix[i]]; }
+  for (const a in g.attributes) { const s = g.attributes[a], z = s.itemSize, d = new Float32Array(c * z); for (let i = 0; i < n; i++) if (map[i] >= 0) for (let j = 0; j < z; j++) d[map[i] * z + j] = s.array[i * z + j]; o.setAttribute(a, new THREE.BufferAttribute(d, z)); }
+  o.setIndex(new THREE.BufferAttribute(I, 1)); return o;
 }
 function unpack(a) { // квантованные атрибуты → float, цвет всегда rgb
   const n = a.name === 'color' || a.itemSize === 4 ? 3 : a.itemSize, o = new Float32Array(a.count * n); const g = ['getX', 'getY', 'getZ'];

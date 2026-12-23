@@ -56,7 +56,7 @@ async function play() {
     const raw = fixed || (now - last) / 1000, dt = Math.min(0.05, raw); last = now; clock += dt; let sun = 0.62 + 0.1 * Math.sin(clock * 0.05);
     if (mode === 'pause') { input.read(); snd.frame({ play: false, car, tun: 0, sun: run.sun, pause: true }); return; }
     if (mode === 'play' || mode === 'end' || mode === 'over') {
-      const live = mode === 'play'; slow += ((live ? 1 : 0.35) - slow) * Math.min(1, dt * 2); acc += dt * slow; const inp = live ? (cfg.bot ? null : input.read()) : (input.read(), { steer: 0, hand: true });
+      const live = mode === 'play'; st.live = mode !== 'menu'; slow += ((live ? 1 : 0.35) - slow) * Math.min(1, dt * 2); acc += dt * slow; const inp = live ? (cfg.bot ? null : input.read()) : (input.read(), { steer: 0, hand: true });
       while (acc > 1 / 120) { acc -= 1 / 120; if (live) { run.update(1 / 120, inp || cfg.bot.step(1 / 120, car, run)); events(); if (mode !== 'play') break; } else if (car.V > 0.4) { car.update(1 / 120, { steer: 0, hand: false }); car.V *= 1 - 0.9 / 120; if (car.V < 9) car.V = Math.max(0, car.V - 5 / 120); run.traffic.update(1 / 120, car.s); } }
       st.fx.car(car, dt * slow); vis += (run.sun - vis) * (1 - Math.exp(-1.7 * dt)); sun = vis; st.chase.update(car, track, dt, false);
       if (tr < 1) { tr = Math.min(1, tr + dt / 1.25); const k = tr * tr * (3 - 2 * tr), c = st.cam, p = c.position.clone(), q = c.quaternion.clone(), f = c.fov; c.position.lerpVectors(from.p, p, k); c.position.y += Math.sin(k * Math.PI) * 0.5; c.quaternion.slerpQuaternions(from.q, q, k); c.fov = from.f + (f - from.f) * k; c.updateProjectionMatrix(); c.updateMatrixWorld(); c.fov = f; }

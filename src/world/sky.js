@@ -80,8 +80,8 @@ void main(){
    t+=dt; } }
  // тонкие перистые выше
  float tc=-b+sqrt(b*b+2.*R*8000.+6.4e7); vec2 c=d.xz*tc; mat2 r=mat2(.8,.6,-.6,.8); vec2 cc=r*c;
- float ci=textureLod(uN,vec3(cc/vec2(60000.,17000.)+uOff,.5),0.).b; ci+=.45*(textureLod(uN,vec3(cc/vec2(21000.,3800.)+uOff*2.,.1),0.).b-.5);
- ci=smoothstep(.5,.82,ci)*.55*smoothstep(.02,.2,d.y);
+ float ci=textureLod(uN,vec3(cc/vec2(46000.,30000.)+uOff,.5),0.).b; ci+=.5*(textureLod(uN,vec3(cc/vec2(15000.,9500.)+uOff*2.,.1),0.).b-.5)-.32*(textureLod(uN,vec3(cc/vec2(6200.,4300.),.6),0.).g-.4);
+ ci=smoothstep(.46,.95,ci)*.42*smoothstep(.02,.2,d.y);
  S+=T*ci*(.35+ph*.55); A+=T*ci*.8; T*=1.-ci;
  float fade=smoothstep(.0,.03,el);
  o=vec4(sqrt(clamp(S*fade/4.,0.,1.)),A*fade,0.,(1.-T)*fade);

@@ -10,7 +10,7 @@ import { Fx } from './fx/fx.js';
 import { Chase } from './game/camera.js';
 import { lerp, smooth, damp } from './world/noise.js';
 export const Q = {
-  low: { msaa: 2, ao: 0, rays: 0, mb: 0, cloud: 1024, shadow: 1024, shadowFar: 90, ahead: 9, px: 1.3, lod: 0.6, dens: 0.4 },
+  low: { msaa: 2, ao: 0, rays: 0, mb: 0, cloud: 1024, shadow: 1024, shadowFar: 90, ahead: 9, px: 1.3, lod: 0.55, dens: 0.3 },
   medium: { msaa: 2, ao: 1, rays: 1, mb: 1, cloud: 2048, shadow: 1536, shadowFar: 120, ahead: 12, px: 1, lod: 0.8, dens: 0.7 },
   high: { msaa: 4, ao: 1, rays: 1, mb: 1, cloud: 3072, shadow: 2048, shadowFar: 160, ahead: 15, px: 1.5, lod: 1, dens: 1 },
 };
@@ -44,7 +44,7 @@ export class Stage {
     const car = run.car, T = run.track, U_ = U, cam = this.cam; this.track = T; U.uTime.value += dt; this.place(car, run);
     const L = this.world.update(dt, sun, car.s, cam, force), tun = T.sectionAt(car.s), inT = tun.type === 'tunnel' ? smooth(-2, 22, Math.min(car.s - tun.s0, tun.s1 - car.s)) : 0, dark = Math.max(L.night, inT);
     this.kEnv = lerp(1.5, 0.05, inT); const env = this.scene.environment; if (this.envT !== env || Math.abs(this.kE - this.kEnv) > 0.01) { this.hero.env(env, this.kEnv); this.envT = env; this.kE = this.kEnv; }
-    const on = smooth(0.12, 0.5, dark); this.hero.lights(Math.max(0.05, on) / Math.max(0.35, L.expo), car.hand || car.V < car.vmax() * 0.6 ? 1 : 0, Math.max(0.35, on));
+    this.hero.lod(this.live && this.q.lod < 0.7 ? 1 : 0); const on = smooth(0.12, 0.5, dark); this.hero.lights(Math.max(0.05, on) / Math.max(0.35, L.expo), car.hand || car.V < car.vmax() * 0.6 ? 1 : 0, Math.max(0.35, on));
     // свет фар и ламп: в единицах сцены, поэтому делим на экспозицию
     const sf = Math.sin(car.yaw), cf = Math.cos(car.yaw); this.head.intensity = on * 640 / L.expo; this.head.position.set(car.x + sf * 1.7, car.y + 1.15, car.z + cf * 1.7); this.headT.position.set(car.x + sf * 24, car.y + 0.45 + Math.tan(car.roadPitch) * 24, car.z + cf * 24); this.headT.updateMatrixWorld(); this.head.updateMatrixWorld();
     if (inT > 0) { const s = tun.s0 + (Math.floor((car.s - tun.s0) / 16) + 0.5) * 16, p = T.pos(s, 0, {}); this.tl.position.set(p.x, T.roadY(s) + 5.8, p.z); this.tl.intensity = inT * 90 * Math.exp(-((s - car.s) ** 2) / 30); this.tl.updateMatrixWorld(); } else this.tl.intensity = 0; U.uTun.value.z = 0.75 / L.expo;
